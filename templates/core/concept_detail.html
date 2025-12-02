@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ concept.title }} - AnaApp</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #121212; color: #e0e0e0; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { text-align: center; padding: 2rem; background-color: #1e1e1e; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); width: 80%; max-width: 800px; }
+        h1 { color: #bb86fc; margin-bottom: 1rem; }
+        p { margin-bottom: 0.5rem; color: #b0b0b0; }
+        .btn { display: inline-block; padding: 10px 16px; margin: 0 8px; background-color: #03dac6; color: #000; text-decoration: none; border-radius: 6px; font-weight: bold; border: none; cursor: pointer; }
+        .btn:hover { background-color: #018786; }
+        .btn-secondary { background-color: #cf6679; color: #000; }
+        .btn-secondary:hover { background-color: #b00020; }
+        .detail { text-align: left; background: #111; padding: 15px; border-radius: 6px; margin: 15px 0; }
+        .detail-row { margin: 8px 0; }
+        .label { font-weight: bold; color: #e0e0e0; display: inline-block; width: 150px; }
+        .value { color: #d0d0d0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>{{ concept.title }}</h1>
+        <p style="color: #888; font-size: 0.9em;">Type: <strong>{{ concept.get_concept_type_display }}</strong></p>
+
+        <!-- Concept details -->
+        <div class="detail">
+            {% if concept.description %}
+                <div class="detail-row">
+                    <span class="label">Description:</span>
+                    <span class="value">{{ concept.description }}</span>
+                </div>
+            {% endif %}
+
+            <div class="detail-row">
+                <span class="label">Added by:</span>
+                <span class="value">{{ concept.added_by.username }}</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="label">Added at:</span>
+                <span class="value">{{ concept.added_at|date:"Y-m-d H:i" }}</span>
+            </div>
+
+            {% if resolved_value %}
+                <div class="detail-row">
+                    <span class="label">Resolved value:</span>
+                    <span class="value">
+                        {% if concept.concept_type == 'moment' %}
+                            {{ resolved_value|date:"Y-m-d H:i:s" }}
+                        {% else %}
+                            {{ resolved_value }}
+                        {% endif %}
+                    </span>
+                </div>
+            {% endif %}
+
+            {% if concept.data %}
+                <div class="detail-row" style="margin-top: 12px; font-size: 0.9em;">
+                    <strong>Data fields:</strong>
+                    <pre style="background: #0f0f0f; padding: 10px; border-radius: 4px; text-align: left; overflow-x: auto;">{{ concept.data|safe }}</pre>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Actions -->
+        <div style="margin-top: 1.5rem;">
+            <a href="{% url 'core:home' %}" class="btn">← Back to Home</a>
+        </div>
+    </div>
+</body>
+</html>

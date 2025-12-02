@@ -1,0 +1,686 @@
+<!-- prettier-ignore -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>{{ texts.add_concept_title }}</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #121212;
+            color: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .card {
+            background: #1e1e1e;
+            padding: 30px;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 1100px;
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        input,
+        select,
+        textarea {
+            padding: 8px;
+            margin: 0;
+            border-radius: 4px;
+            border: 1px solid #333;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            box-sizing: border-box;
+        }
+
+        .top-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: nowrap;
+        }
+
+        .top-row input[name="title"] {
+            width: 250px;
+            flex-shrink: 0;
+        }
+
+        .top-row select[name="concept_type"] {
+            width: auto;
+            min-width: 120px;
+            flex-shrink: 0;
+        }
+
+        .description-row {
+            margin-bottom: 20px;
+        }
+
+        .description-row textarea,
+        .description-row input {
+            width: 100%;
+        }
+
+        #value-group,
+        #currency-group,
+        #fractional-group,
+        #datetime-container {
+            display: flex;
+            align-items: center;
+            flex-grow: 0;
+            flex-shrink: 0;
+        }
+
+        select.digit-select {
+            padding: 6px 2px;
+            text-align: center;
+            margin: 0;
+            width: 48px;
+        }
+
+        select.currency-select {
+            padding: 6px 0;
+            text-align: center;
+            margin: 0;
+            width: 36px;
+        }
+
+        #currency-group {
+            gap: 2px;
+        }
+
+        .fractional-inline {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .datetime-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .fractional-sep {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: #999;
+            margin: 0 2px;
+        }
+
+        .fractional-eq {
+            font-weight: bold;
+            margin: 0 4px;
+        }
+
+        .sep {
+            color: #999;
+            font-weight: bold;
+            margin: 0 1px;
+        }
+
+        .comma {
+            color: #999;
+            font-weight: bold;
+            margin: 0 1px;
+            align-self: flex-end;
+            padding-bottom: 8px;
+        }
+
+        .dot {
+            color: #999;
+            font-weight: bold;
+            margin: 0 1px;
+            align-self: flex-end;
+            padding-bottom: 8px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            background: #03dac6;
+            color: #000;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .btn:hover {
+            background: #018786;
+        }
+
+        .btn-secondary {
+            background: #bbb;
+            color: #000;
+        }
+
+        .btn-secondary:hover {
+            background: #999;
+        }
+
+        /* Error container styling */
+        .top-errors {
+            color: #cf6679;
+            margin-bottom: 4px;
+            /* Reduced margin since they stack */
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h2>{{ texts.add_concept_title }}</h2>
+        <form method="post">{% csrf_token %}
+
+            <div class="top-row">
+                {{ form.title }}
+                {{ form.concept_type }}
+
+                <div id="value-group" class="hidden">
+                    {{ form.value }}
+                </div>
+
+                <div id="currency-group" class="hidden">
+                    <select class="currency-select" id="curr-0"></select>
+                    <span class="comma">,</span>
+                    <select class="currency-select" id="curr-1"></select>
+                    <select class="currency-select" id="curr-2"></select>
+                    <select class="currency-select" id="curr-3"></select>
+                    <span class="comma">,</span>
+                    <select class="currency-select" id="curr-4"></select>
+                    <select class="currency-select" id="curr-5"></select>
+                    <select class="currency-select" id="curr-6"></select>
+                    <span class="comma">,</span>
+                    <select class="currency-select" id="curr-7"></select>
+                    <select class="currency-select" id="curr-8"></select>
+                    <select class="currency-select" id="curr-9"></select>
+                    <span class="dot">.</span>
+                    <select class="currency-select" id="curr-10"></select>
+                    <select class="currency-select" id="curr-11"></select>
+                </div>
+
+                <div id="fractional-group" class="hidden">
+                    <div class="fractional-inline">
+                        <select class="digit-select" id="frac-int" name="integer_part"></select>
+                        <select class="digit-select" id="frac-num" name="numerator"></select>
+                        <span class="fractional-sep">/</span>
+                        <select class="digit-select" id="frac-den" name="denominator"></select>
+                        <span class="fractional-eq">=</span>
+                        <select class="digit-select" id="frac-whole" name="whole_numerator"></select>
+                        <span class="fractional-sep">/</span>
+                        <select class="digit-select" id="frac-den-copy" name="denominator_copy"></select>
+                    </div>
+                </div>
+
+                <div id="datetime-container" class="datetime-wrapper hidden">
+                    <select class="digit-select" name="century" id="sel-century"></select>
+                    <select class="digit-select" name="year" id="sel-year"></select>
+                    <span class="sep">.</span>
+                    <select class="digit-select" name="month" id="sel-month"></select>
+                    <span class="sep">.</span>
+                    <select class="digit-select" name="day" id="sel-day"></select>
+                    <span class="sep">,</span>
+                    <select class="digit-select" name="hour" id="sel-hour"></select>
+                    <span class="sep">:</span>
+                    <select class="digit-select" name="minute" id="sel-min"></select>
+                    <span class="sep">:</span>
+                    <select class="digit-select" name="second" id="sel-sec"></select>
+                </div>
+            </div>
+
+            <!-- Individual Error Checks (Formatter Safe) -->
+            {% if form.title.errors %}
+            <div class="top-errors">{{ form.title.errors }}</div>
+            {% endif %}
+
+            {% if form.concept_type.errors %}
+            <div class="top-errors">{{ form.concept_type.errors }}</div>
+            {% endif %}
+
+            {% if form.value.errors %}
+            <div class="top-errors">{{ form.value.errors }}</div>
+            {% endif %}
+
+            {% if form.numerator.errors %}
+            <div class="top-errors">{{ form.numerator.errors }}</div>
+            {% endif %}
+
+            {% if form.denominator.errors %}
+            <div class="top-errors">{{ form.denominator.errors }}</div>
+            {% endif %}
+
+            <div class="description-row">
+                {{ form.description }}
+                {% if form.description.errors %}
+                <p style="color:#cf6679">{{ form.description.errors }}</p>
+                {% endif %}
+            </div>
+
+            {% if form.non_field_errors %}
+            <div style="color:#cf6679;background:#3d1f1f;padding:10px;border-radius:4px;margin:12px 0">{{
+                form.non_field_errors }}</div>
+            {% endif %}
+
+            <button type="submit" class="btn">{{ texts.add_concept_button }}</button>
+            <a href="{% url 'core:home' %}?lang={{ current_lang }}" class="btn btn-secondary">{{ texts.cancel }}</a>
+        </form>
+    </div>
+    <script>
+        (function () {
+            const titleInput = document.querySelector('input[name="title"]');
+            if (titleInput) titleInput.placeholder = '{{ texts.concept_title_placeholder }}';
+
+            const descInput = document.querySelector('textarea[name="description"]');
+            if (descInput) descInput.placeholder = '{{ texts.description_placeholder }}';
+
+            const typeSelect = document.querySelector('select[name="concept_type"]');
+            typeSelect.classList.add('type-select');
+            // Remove the "---------" default option if present
+            if (typeSelect.options.length > 0 && (typeSelect.options[0].text.includes('---') || typeSelect.options[0].value === '')) {
+                typeSelect.remove(0);
+            }
+
+            for (let i = 0; i < typeSelect.options.length; i++) {
+                if (typeSelect.options[i].value === 'integer') {
+                    typeSelect.options[i].text = '{{ texts.number_type_label }}';
+                } else if (typeSelect.options[i].value === 'currency') {
+                    typeSelect.options[i].text = '{{ texts.currency_type_label }}';
+                } else if (typeSelect.options[i].value === 'fractional') {
+                    typeSelect.options[i].text = '{{ texts.fractional_type_label }}';
+                } else if (typeSelect.options[i].value === 'moment') {
+                    typeSelect.options[i].text = '{{ texts.moment_type_label }}';
+                } else if (typeSelect.options[i].value === 'period') {
+                    typeSelect.options[i].text = '{{ texts.timespan_type_label }}';
+                }
+            }
+
+            const valueGroup = document.getElementById('value-group');
+            const currencyGroup = document.getElementById('currency-group');
+            const fracGroup = document.getElementById('fractional-group');
+            const dtContainer = document.getElementById('datetime-container');
+
+            function pad(num) { return num.toString().padStart(2, '0'); }
+
+            function populate(id, start, end, placeholder, usePad = true) {
+                const sel = document.getElementById(id);
+                if (!sel) return;
+                const currentVal = sel.value;
+                sel.innerHTML = '';
+
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.text = placeholder;
+                sel.appendChild(opt);
+
+                for (let i = start; i <= end; i++) {
+                    const o = document.createElement('option');
+                    o.value = i;
+                    o.text = usePad ? pad(i) : i.toString();
+                    sel.appendChild(o);
+                }
+                if (currentVal !== '') sel.value = currentVal;
+            }
+
+            for (let i = 0; i < 12; i++) {
+                populate(`curr-${i}`, 0, 9, '-', false);
+                const el = document.getElementById(`curr-${i}`);
+                el.addEventListener('change', function () {
+                    if (this.value !== '') {
+                        for (let j = i + 1; j < 12; j++) {
+                            const nextEl = document.getElementById(`curr-${j}`);
+                            if (nextEl.value === '') {
+                                nextEl.value = '0';
+                            }
+                        }
+                    }
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .btn:hover {
+            background: #018786;
+        }
+
+        .btn-secondary {
+            background: #bbb;
+            color: #000;
+        }
+
+        .btn-secondary:hover {
+            background: #999;
+        }
+
+        /* Error container styling */
+        .top-errors {
+            color: #cf6679;
+            margin-bottom: 4px;
+            /* Reduced margin since they stack */
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h2>{{ texts.add_concept_title }}</h2>
+        <form method="post">{% csrf_token %}
+
+            <div class="top-row">
+                {{ form.title }}
+                {{ form.concept_type }}
+
+                <div id="value-group" class="hidden">
+                    {{ form.value }}
+                </div>
+
+                <div id="currency-group" class="hidden">
+                    <select class="currency-select" id="curr-0"></select>
+                    <span class="comma">,</span>
+                    <select class="currency-select" id="curr-1"></select>
+                    <select class="currency-select" id="curr-2"></select>
+                    <select class="currency-select" id="curr-3"></select>
+                    <span class="comma">,</span>
+                    <select class="currency-select" id="curr-4"></select>
+                    <select class="currency-select" id="curr-5"></select>
+                    <select class="currency-select" id="curr-6"></select>
+                    <span class="comma">,</span>
+                    <select class="currency-select" id="curr-7"></select>
+                    <select class="currency-select" id="curr-8"></select>
+                    <select class="currency-select" id="curr-9"></select>
+                    <span class="dot">.</span>
+                    <select class="currency-select" id="curr-10"></select>
+                    <select class="currency-select" id="curr-11"></select>
+                </div>
+
+                <div id="fractional-group" class="hidden">
+                    <div class="fractional-inline">
+                        <select class="digit-select" id="frac-int" name="integer_part"></select>
+                        <select class="digit-select" id="frac-num" name="numerator"></select>
+                        <span class="fractional-sep">/</span>
+                        <select class="digit-select" id="frac-den" name="denominator"></select>
+                        <span class="fractional-eq">=</span>
+                        <select class="digit-select" id="frac-whole" name="whole_numerator"></select>
+                        <span class="fractional-sep">/</span>
+                        <select class="digit-select" id="frac-den-copy" name="denominator_copy"></select>
+                    </div>
+                </div>
+
+                <div id="datetime-container" class="datetime-wrapper hidden">
+                    <select class="digit-select" name="century" id="sel-century"></select>
+                    <select class="digit-select" name="year" id="sel-year"></select>
+                    <span class="sep">.</span>
+                    <select class="digit-select" name="month" id="sel-month"></select>
+                    <span class="sep">.</span>
+                    <select class="digit-select" name="day" id="sel-day"></select>
+                    <span class="sep">,</span>
+                    <select class="digit-select" name="hour" id="sel-hour"></select>
+                    <span class="sep">:</span>
+                    <select class="digit-select" name="minute" id="sel-min"></select>
+                    <span class="sep">:</span>
+                    <select class="digit-select" name="second" id="sel-sec"></select>
+                </div>
+            </div>
+
+            <!-- Individual Error Checks (Formatter Safe) -->
+            {% if form.title.errors %}
+            <div class="top-errors">{{ form.title.errors }}</div>
+            {% endif %}
+
+            {% if form.concept_type.errors %}
+            <div class="top-errors">{{ form.concept_type.errors }}</div>
+            {% endif %}
+
+            {% if form.value.errors %}
+            <div class="top-errors">{{ form.value.errors }}</div>
+            {% endif %}
+
+            {% if form.numerator.errors %}
+            <div class="top-errors">{{ form.numerator.errors }}</div>
+            {% endif %}
+
+            {% if form.denominator.errors %}
+            <div class="top-errors">{{ form.denominator.errors }}</div>
+            {% endif %}
+
+            <div class="description-row">
+                {{ form.description }}
+                {% if form.description.errors %}
+                <p style="color:#cf6679">{{ form.description.errors }}</p>
+                {% endif %}
+            </div>
+
+            {% if form.non_field_errors %}
+            <div style="color:#cf6679;background:#3d1f1f;padding:10px;border-radius:4px;margin:12px 0">{{
+                form.non_field_errors }}</div>
+            {% endif %}
+
+            <button type="submit" class="btn">{{ texts.add_concept_button }}</button>
+            <a href="{% url 'core:home' %}?lang={{ current_lang }}" class="btn btn-secondary">{{ texts.cancel }}</a>
+        </form>
+    </div>
+    <script>
+        (function () {
+            const titleInput = document.querySelector('input[name="title"]');
+            if (titleInput) titleInput.placeholder = '{{ texts.concept_title_placeholder }}';
+
+            const descInput = document.querySelector('textarea[name="description"]');
+            if (descInput) descInput.placeholder = '{{ texts.description_placeholder }}';
+
+            const typeSelect = document.querySelector('select[name="concept_type"]');
+            typeSelect.classList.add('type-select');
+            // Remove the "---------" default option if present
+            if (typeSelect.options.length > 0 && (typeSelect.options[0].text.includes('---') || typeSelect.options[0].value === '')) {
+                typeSelect.remove(0);
+            }
+
+            for (let i = 0; i < typeSelect.options.length; i++) {
+                if (typeSelect.options[i].value === 'integer') {
+                    typeSelect.options[i].text = '{{ texts.number_type_label }}';
+                } else if (typeSelect.options[i].value === 'currency') {
+                    typeSelect.options[i].text = '{{ texts.currency_type_label }}';
+                } else if (typeSelect.options[i].value === 'fractional') {
+                    typeSelect.options[i].text = '{{ texts.fractional_type_label }}';
+                } else if (typeSelect.options[i].value === 'moment') {
+                    typeSelect.options[i].text = '{{ texts.moment_type_label }}';
+                } else if (typeSelect.options[i].value === 'period') {
+                    typeSelect.options[i].text = '{{ texts.timespan_type_label }}';
+                }
+            }
+
+            const valueGroup = document.getElementById('value-group');
+            const currencyGroup = document.getElementById('currency-group');
+            const fracGroup = document.getElementById('fractional-group');
+            const dtContainer = document.getElementById('datetime-container');
+
+            function pad(num) { return num.toString().padStart(2, '0'); }
+
+            function populate(id, start, end, placeholder, usePad = true) {
+                const sel = document.getElementById(id);
+                if (!sel) return;
+                const currentVal = sel.value;
+                sel.innerHTML = '';
+
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.text = placeholder;
+                sel.appendChild(opt);
+
+                for (let i = start; i <= end; i++) {
+                    const o = document.createElement('option');
+                    o.value = i;
+                    o.text = usePad ? pad(i) : i.toString();
+                    sel.appendChild(o);
+                }
+                if (currentVal !== '') sel.value = currentVal;
+            }
+
+            for (let i = 0; i < 12; i++) {
+                populate(`curr-${i}`, 0, 9, '-', false);
+                const el = document.getElementById(`curr-${i}`);
+                el.addEventListener('change', function () {
+                    if (this.value !== '') {
+                        for (let j = i + 1; j < 12; j++) {
+                            const nextEl = document.getElementById(`curr-${j}`);
+                            if (nextEl.value === '') {
+                                nextEl.value = '0';
+                            }
+                        }
+                    }
+            const fQ = document.getElementById('frac-int');
+            const fN = document.getElementById('frac-num');
+            const fD = document.getElementById('frac-den');
+            const fW = document.getElementById('frac-whole');
+            const fDC = document.getElementById('frac-den-copy');
+
+            let isUpdating = false;
+
+            function updateRight() {
+                if (isUpdating) return;
+                isUpdating = true;
+
+                const q = parseInt(fQ.value) || 0;
+                const n = parseInt(fN.value) || 0;
+                const d = (fD.value === '' || fD.value === '0') ? 1 : parseInt(fD.value);
+
+                let w = (q * d) + n;
+
+                if (w > 99) {
+                    w = 99;
+                    const newQ = Math.floor(w / d);
+                    const newN = w % d;
+                    fQ.value = newQ;
+                    fN.value = newN;
+                }
+
+                fDC.value = (fD.value === '' || fD.value === '0') ? 1 : d;
+                fW.value = w;
+
+                isUpdating = false;
+            }
+
+            function updateLeft() {
+                if (isUpdating) return;
+                isUpdating = true;
+
+                const w = parseInt(fW.value) || 0;
+                const dc = (fDC.value === '' || fDC.value === '0') ? 1 : parseInt(fDC.value);
+
+                fD.value = dc;
+                fQ.value = Math.floor(w / dc);
+                fN.value = w % dc;
+
+                isUpdating = false;
+            }
+
+            fQ.addEventListener('change', updateRight);
+            fN.addEventListener('change', updateRight);
+            fD.addEventListener('change', updateRight);
+
+            fW.addEventListener('change', updateLeft);
+            fDC.addEventListener('change', updateLeft);
+
+            populate('sel-century', 0, 99, '{{ texts.abbr_century }}');
+            populate('sel-year', 0, 99, '{{ texts.abbr_year }}');
+            populate('sel-month', 1, 12, 'M');
+            populate('sel-day', 1, 31, 'D');
+            populate('sel-hour', 0, 23, 'H');
+            populate('sel-min', 0, 59, 'M');
+            populate('sel-sec', 0, 59, 'S');
+
+            const selYear = document.getElementById('sel-year');
+            const selMonth = document.getElementById('sel-month');
+            const selDay = document.getElementById('sel-day');
+
+            function isLeap(year) {
+                return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+            }
+
+            function getDaysInMonth(m, y) {
+                if (m === 2) {
+                    const c = parseInt(document.getElementById('sel-century').value) || 20;
+                    const fullYear = c * 100 + y;
+                    return isLeap(fullYear) ? 29 : 28;
+                }
+                if ([4, 6, 9, 11].includes(m)) return 30;
+                return 31;
+            }
+
+            function updateDays() {
+                const m = parseInt(selMonth.value);
+                const y = parseInt(selYear.value) || 0;
+                if (!m) return;
+
+                const maxDays = getDaysInMonth(m, y);
+                const currentDay = parseInt(selDay.value);
+
+                populate('sel-day', 1, maxDays, 'D');
+
+                if (currentDay) {
+                    if (currentDay > maxDays) {
+                        selDay.value = maxDays;
+                    } else {
+                        selDay.value = currentDay;
+                    }
+                }
+            }
+
+            selMonth.addEventListener('change', updateDays);
+            selYear.addEventListener('change', updateDays);
+            document.getElementById('sel-century').addEventListener('change', updateDays);
+
+            function updateVisibility() {
+                const t = typeSelect.value;
+
+                valueGroup.classList.add('hidden');
+                currencyGroup.classList.add('hidden');
+                fracGroup.classList.add('hidden');
+                dtContainer.classList.add('hidden');
+
+                if (t === 'moment' || t === 'period') {
+                    dtContainer.classList.remove('hidden');
+                    const isPeriod = (t === 'period');
+                    document.getElementById('sel-century').options[0].text = isPeriod ? '{{ texts.abbr_century_plural }}' : '{{ texts.abbr_century }}';
+                    document.getElementById('sel-year').options[0].text = isPeriod ? '{{ texts.abbr_year_plural }}' : '{{ texts.abbr_year }}';
+                    document.getElementById('sel-month').options[0].text = isPeriod ? 'Ms' : 'M';
+                    document.getElementById('sel-day').options[0].text = isPeriod ? 'Ds' : 'D';
+                    document.getElementById('sel-hour').options[0].text = isPeriod ? 'Hs' : 'H';
+                    document.getElementById('sel-min').options[0].text = isPeriod ? 'Ms' : 'M';
+                    document.getElementById('sel-sec').options[0].text = isPeriod ? 'Ss' : 'S';
+                } else if (t === 'integer') {
+                    valueGroup.classList.remove('hidden');
+                } else if (t === 'currency') {
+                    currencyGroup.classList.remove('hidden');
+                } else if (t === 'fractional') {
+                    fracGroup.classList.remove('hidden');
+                }
+            }
+
+            typeSelect.addEventListener('change', updateVisibility);
+            updateVisibility();
+        })();
+    </script>
+</body>
+
+</html>

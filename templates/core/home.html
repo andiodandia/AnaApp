@@ -1,0 +1,262 @@
+<!-- prettier-ignore -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>AnaApp - Home</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            text-align: center;
+            padding: 2rem;
+            background-color: #1e1e1e;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            width: 80%;
+            max-width: 900px;
+            position: relative;
+        }
+
+        h1 {
+            color: #bb86fc;
+            margin-bottom: 1rem;
+        }
+
+        h3 {
+            color: #e0e0e0;
+            margin-top: 1.5rem;
+        }
+
+        p {
+            margin-bottom: 1rem;
+            color: #b0b0b0;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 16px;
+            margin: 0 8px 8px 0;
+            background-color: #03dac6;
+            color: #000;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn:hover {
+            background-color: #02bfa3;
+        }
+
+        .btn-secondary {
+            background-color: #cf6679;
+            color: #000;
+        }
+
+        .btn-secondary:hover {
+            background-color: #b94d5a;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.9em;
+        }
+
+        .top-actions {
+            margin-bottom: 1rem;
+        }
+
+        /* Language Selector */
+        .lang-selector {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .lang-selector select {
+            padding: 8px 12px;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            border: 1px solid #333;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .lang-selector select:hover {
+            background: #1a1a1a;
+        }
+
+        .trios-section {
+            text-align: left;
+            margin-top: 1.5rem;
+        }
+
+        .trio {
+            background: #0f0f0f;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .trio-part {
+            flex: 1;
+            background: #1a1a1a;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        .trio-sep {
+            color: #666;
+            font-weight: bold;
+        }
+
+        .concepts-section {
+            text-align: left;
+            margin-top: 1.5rem;
+        }
+
+        .concept-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .concept-btn {
+            text-align: center;
+            padding: 12px;
+            background: #0f0f0f;
+            border-radius: 6px;
+            text-decoration: none;
+            color: #e0e0e0;
+            transition: background 0.2s;
+            font-size: 0.95em;
+        }
+
+        .concept-btn:hover {
+            background: #1a1a1a;
+        }
+
+        .action-buttons {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Language Selector -->
+        <div class="lang-selector">
+            <select id="langSelect" onchange="changeLang()">
+                <option value="en" {% if current_lang == 'en' %}selected{% endif %}>English</option>
+                <option value="es" {% if current_lang == 'es' %}selected{% endif %}>Español</option>
+                <option value="pt" {% if current_lang == 'pt' %}selected{% endif %}>Português</option>
+            </select>
+        </div>
+
+        <h1>{{ texts.welcome_title }}</h1>
+        <p>{{ texts.welcome_subtitle }}</p>
+
+        {% if user.is_authenticated %}
+        <p>{{ texts.hello }}, {{ user.username }}!</p>
+        <div class="top-actions">
+            {% if user.is_staff %}
+            <a href="/admin/" class="btn" style="background-color:#bb86fc;">{{ texts.admin_panel }}</a>
+            {% endif %}
+            <a href="{% url 'voting:poll_list' %}?lang={{ current_lang }}" class="btn">{{ texts.go_to_voting }}</a>
+            <form action="{% url 'accounts:logout' %}" method="post" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary">{{ texts.logout }}</button>
+            </form>
+        </div>
+
+        <!-- Display user stats -->
+        <p style="margin-top:0.5rem; color:#e0e0e0;">
+            {{ texts.capital }}: {{ profile.capital|floatformat:2 }} &nbsp;|&nbsp;
+            {{ texts.ascent }}: {{ profile.ascent|floatformat:2 }} &nbsp;|&nbsp;
+            {{ texts.access }}: {{ profile.access|floatformat:2 }}
+        </p>
+
+        {% else %}
+        <div class="top-actions">
+            <a href="{% url 'accounts:register' %}" class="btn">{{ texts.register }}</a>
+            <a href="/accounts/login/" class="btn">{{ texts.login }}</a>
+        </div>
+        {% endif %}
+
+        <!-- TRIOS section: displayed first, showing Since | Period | Until -->
+        {% if trios.exists %}
+        <div class="trios-section">
+            <h3>{{ texts.trios_header }}</h3>
+            {% for trio in trios %}
+            <div class="trio">
+                <div class="trio-part"><strong>{{ texts.since_label }}:</strong> {{ trio.since_concept.title }}</div>
+                <div class="trio-sep">|</div>
+                <div class="trio-part"><strong>{{ texts.period_label }}:</strong> {{ trio.period_concept.title }}</div>
+                <div class="trio-sep">|</div>
+                <div class="trio-part"><strong>{{ texts.until_label }}:</strong> {% if trio.until_concept %}{{
+                    trio.until_concept.title }}{% else %}{{ texts.now }}{% endif %}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- CONCEPTS section: unlinked concepts -->
+        {% if concepts.exists %}
+        <div class="concepts-section">
+            <h3>{{ texts.concepts_header }}</h3>
+            <div class="concept-grid">
+                {% for concept in concepts %}
+                <a href="{% url 'core:concept_detail' concept.id %}?lang={{ current_lang }}" class="concept-btn"
+                    title="{{ concept.description }}">
+                    <div><strong>{{ concept.title }}</strong></div>
+                    <div style="font-size: 0.85em; color: #999;">{{ concept.get_concept_type_display }}</div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <p style="color:#b0b0b0;">{{ texts.no_concepts }}</p>
+        {% endif %}
+
+        <!-- Action buttons: Create Concept and Create Trio (visible to everyone) -->
+        <div class="action-buttons">
+            <a href="{% url 'core:add_concept' %}?lang={{ current_lang }}" class="btn btn-small">{{ texts.add_concept }}</a>
+            <a href="{% url 'core:add_trio' %}?lang={{ current_lang }}" class="btn btn-small" style="background-color: #6c5aff;">
+                {{ texts.add_trio }}</a>
+        </div>
+
+    </div>
+
+    <script>
+        function changeLang() {
+            const lang = document.getElementById('langSelect').value;
+            const url = new URL(window.location);
+            url.searchParams.set('lang', lang);
+            window.location.href = url.toString();
+        }
+    </script>
+</body>
+
+</html>

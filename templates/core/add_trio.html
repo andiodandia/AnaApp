@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Add Trio</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #121212;
+            color: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .card {
+            background: #1e1e1e;
+            padding: 30px;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 700px;
+        }
+        h2 { margin-top: 0; }
+        select {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 4px;
+            border: 1px solid #333;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            box-sizing: border-box;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-top: 12px;
+            margin-bottom: 4px;
+        }
+        .field-group { margin-bottom: 16px; }
+        .btn {
+            padding: 10px 16px;
+            background: #03dac6;
+            color: #000;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        .btn:hover { background: #018786; }
+        .btn-secondary { background: #bbb; color: #000; }
+        .btn-secondary:hover { background: #999; }
+        .help-text {
+            font-size: 0.9em;
+            color: #999;
+            margin: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Add a Trio</h2>
+        <p>Link three Concepts to add a Since-Period-Until relationship.</p>
+
+        <form method="post" id="trioForm">
+            {% csrf_token %}
+
+            <!-- Since Concept -->
+            <div class="field-group">
+                <label for="{{ form.since_concept.id_for_label }}">Since (Date)</label>
+                <p class="help-text">Select a Moment (Date) concept.</p>
+                {{ form.since_concept }}
+                {% if form.since_concept.errors %}
+                    <p style="color: #cf6679; font-size: 0.9em;">{{ form.since_concept.errors }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Period Concept -->
+            <div class="field-group">
+                <label for="{{ form.period_concept.id_for_label }}">Period (Duration)</label>
+                <p class="help-text">Select a Period (Duration) concept.</p>
+                {{ form.period_concept }}
+                {% if form.period_concept.errors %}
+                    <p style="color: #cf6679; font-size: 0.9em;">{{ form.period_concept.errors }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Until Concept -->
+            <div class="field-group">
+                <label for="{{ form.until_concept.id_for_label }}">Until (Date, Optional)</label>
+                <p class="help-text">Select a Moment (Date) concept, or leave blank to default to "Now".</p>
+                {{ form.until_concept }}
+                {% if form.until_concept.errors %}
+                    <p style="color: #cf6679; font-size: 0.9em;">{{ form.until_concept.errors }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Non-field errors -->
+            {% if form.non_field_errors %}
+                <div style="color: #cf6679; background: #3d1f1f; padding: 10px; border-radius: 4px; margin: 12px 0;">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <button type="submit" class="btn">Add Trio</button>
+            <a href="{% url 'core:home' %}" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</body>
+</html>

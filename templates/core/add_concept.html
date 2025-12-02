@@ -196,56 +196,11 @@
                 {{ form.title }}
                 {{ form.concept_type }}
 
-                <div id="value-group" class="hidden">
-                    {{ form.value }}
-                </div>
-
-                <div id="currency-group" class="hidden">
-                    <select class="currency-select" id="curr-0"></select>
-                    <span class="comma">,</span>
-                    <select class="currency-select" id="curr-1"></select>
-                    <select class="currency-select" id="curr-2"></select>
-                    <select class="currency-select" id="curr-3"></select>
-                    <span class="comma">,</span>
-                    <select class="currency-select" id="curr-4"></select>
-                    <select class="currency-select" id="curr-5"></select>
-                    <select class="currency-select" id="curr-6"></select>
-                    <span class="comma">,</span>
-                    <select class="currency-select" id="curr-7"></select>
-                    <select class="currency-select" id="curr-8"></select>
-                    <select class="currency-select" id="curr-9"></select>
-                    <span class="dot">.</span>
-                    <select class="currency-select" id="curr-10"></select>
-                    <select class="currency-select" id="curr-11"></select>
-                </div>
-
-                <div id="fractional-group" class="hidden">
-                    <div class="fractional-inline">
-                        <select class="digit-select" id="frac-int" name="integer_part"></select>
-                        <select class="digit-select" id="frac-num" name="numerator"></select>
-                        <span class="fractional-sep">/</span>
-                        <select class="digit-select" id="frac-den" name="denominator"></select>
-                        <span class="fractional-eq">=</span>
-                        <select class="digit-select" id="frac-whole" name="whole_numerator"></select>
-                        <span class="fractional-sep">/</span>
-                        <select class="digit-select" id="frac-den-copy" name="denominator_copy"></select>
-                    </div>
-                </div>
-
-                <div id="datetime-container" class="datetime-wrapper hidden">
-                    <select class="digit-select" name="century" id="sel-century"></select>
-                    <select class="digit-select" name="year" id="sel-year"></select>
-                    <span class="sep">.</span>
-                    <select class="digit-select" name="month" id="sel-month"></select>
-                    <span class="sep">.</span>
-                    <select class="digit-select" name="day" id="sel-day"></select>
-                    <span class="sep">,</span>
-                    <select class="digit-select" name="hour" id="sel-hour"></select>
-                    <span class="sep">:</span>
-                    <select class="digit-select" name="minute" id="sel-min"></select>
-                    <span class="sep">:</span>
-                    <select class="digit-select" name="second" id="sel-sec"></select>
-                </div>
+                {% include "core/partials/type_number.html" %}
+                {% include "core/partials/type_currency.html" %}
+                {% include "core/partials/type_fractional.html" %}
+                {% include "core/partials/type_moment.html" %}
+                {% include "core/partials/type_timespan.html" %}
             </div>
 
             <!-- Individual Error Checks (Formatter Safe) -->
@@ -298,6 +253,11 @@
             // Remove the "---------" default option if present
             if (typeSelect.options.length > 0 && (typeSelect.options[0].text.includes('---') || typeSelect.options[0].value === '')) {
                 typeSelect.remove(0);
+            }
+
+            // Force selection of the first valid option to ensure visibility updates work
+            if (typeSelect.options.length > 0 && typeSelect.value === '') {
+                typeSelect.selectedIndex = 0;
             }
 
             for (let i = 0; i < typeSelect.options.length; i++) {
@@ -353,201 +313,15 @@
                             }
                         }
                     }
-            font-weight: bold;
-            border: none;
-            cursor: pointer;
-            display: inline-block;
-            margin-right: 8px;
-        }
-
-        .btn:hover {
-            background: #018786;
-        }
-
-        .btn-secondary {
-            background: #bbb;
-            color: #000;
-        }
-
-        .btn-secondary:hover {
-            background: #999;
-        }
-
-        /* Error container styling */
-        .top-errors {
-            color: #cf6679;
-            margin-bottom: 4px;
-            /* Reduced margin since they stack */
-        }
-    </style>
-</head>
-
-<body>
-    <div class="card">
-        <h2>{{ texts.add_concept_title }}</h2>
-        <form method="post">{% csrf_token %}
-
-            <div class="top-row">
-                {{ form.title }}
-                {{ form.concept_type }}
-
-                <div id="value-group" class="hidden">
-                    {{ form.value }}
-                </div>
-
-                <div id="currency-group" class="hidden">
-                    <select class="currency-select" id="curr-0"></select>
-                    <span class="comma">,</span>
-                    <select class="currency-select" id="curr-1"></select>
-                    <select class="currency-select" id="curr-2"></select>
-                    <select class="currency-select" id="curr-3"></select>
-                    <span class="comma">,</span>
-                    <select class="currency-select" id="curr-4"></select>
-                    <select class="currency-select" id="curr-5"></select>
-                    <select class="currency-select" id="curr-6"></select>
-                    <span class="comma">,</span>
-                    <select class="currency-select" id="curr-7"></select>
-                    <select class="currency-select" id="curr-8"></select>
-                    <select class="currency-select" id="curr-9"></select>
-                    <span class="dot">.</span>
-                    <select class="currency-select" id="curr-10"></select>
-                    <select class="currency-select" id="curr-11"></select>
-                </div>
-
-                <div id="fractional-group" class="hidden">
-                    <div class="fractional-inline">
-                        <select class="digit-select" id="frac-int" name="integer_part"></select>
-                        <select class="digit-select" id="frac-num" name="numerator"></select>
-                        <span class="fractional-sep">/</span>
-                        <select class="digit-select" id="frac-den" name="denominator"></select>
-                        <span class="fractional-eq">=</span>
-                        <select class="digit-select" id="frac-whole" name="whole_numerator"></select>
-                        <span class="fractional-sep">/</span>
-                        <select class="digit-select" id="frac-den-copy" name="denominator_copy"></select>
-                    </div>
-                </div>
-
-                <div id="datetime-container" class="datetime-wrapper hidden">
-                    <select class="digit-select" name="century" id="sel-century"></select>
-                    <select class="digit-select" name="year" id="sel-year"></select>
-                    <span class="sep">.</span>
-                    <select class="digit-select" name="month" id="sel-month"></select>
-                    <span class="sep">.</span>
-                    <select class="digit-select" name="day" id="sel-day"></select>
-                    <span class="sep">,</span>
-                    <select class="digit-select" name="hour" id="sel-hour"></select>
-                    <span class="sep">:</span>
-                    <select class="digit-select" name="minute" id="sel-min"></select>
-                    <span class="sep">:</span>
-                    <select class="digit-select" name="second" id="sel-sec"></select>
-                </div>
-            </div>
-
-            <!-- Individual Error Checks (Formatter Safe) -->
-            {% if form.title.errors %}
-            <div class="top-errors">{{ form.title.errors }}</div>
-            {% endif %}
-
-            {% if form.concept_type.errors %}
-            <div class="top-errors">{{ form.concept_type.errors }}</div>
-            {% endif %}
-
-            {% if form.value.errors %}
-            <div class="top-errors">{{ form.value.errors }}</div>
-            {% endif %}
-
-            {% if form.numerator.errors %}
-            <div class="top-errors">{{ form.numerator.errors }}</div>
-            {% endif %}
-
-            {% if form.denominator.errors %}
-            <div class="top-errors">{{ form.denominator.errors }}</div>
-            {% endif %}
-
-            <div class="description-row">
-                {{ form.description }}
-                {% if form.description.errors %}
-                <p style="color:#cf6679">{{ form.description.errors }}</p>
-                {% endif %}
-            </div>
-
-            {% if form.non_field_errors %}
-            <div style="color:#cf6679;background:#3d1f1f;padding:10px;border-radius:4px;margin:12px 0">{{
-                form.non_field_errors }}</div>
-            {% endif %}
-
-            <button type="submit" class="btn">{{ texts.add_concept_button }}</button>
-            <a href="{% url 'core:home' %}?lang={{ current_lang }}" class="btn btn-secondary">{{ texts.cancel }}</a>
-        </form>
-    </div>
-    <script>
-        (function () {
-            const titleInput = document.querySelector('input[name="title"]');
-            if (titleInput) titleInput.placeholder = '{{ texts.concept_title_placeholder }}';
-
-            const descInput = document.querySelector('textarea[name="description"]');
-            if (descInput) descInput.placeholder = '{{ texts.description_placeholder }}';
-
-            const typeSelect = document.querySelector('select[name="concept_type"]');
-            typeSelect.classList.add('type-select');
-            // Remove the "---------" default option if present
-            if (typeSelect.options.length > 0 && (typeSelect.options[0].text.includes('---') || typeSelect.options[0].value === '')) {
-                typeSelect.remove(0);
+                });
             }
 
-            for (let i = 0; i < typeSelect.options.length; i++) {
-                if (typeSelect.options[i].value === 'integer') {
-                    typeSelect.options[i].text = '{{ texts.number_type_label }}';
-                } else if (typeSelect.options[i].value === 'currency') {
-                    typeSelect.options[i].text = '{{ texts.currency_type_label }}';
-                } else if (typeSelect.options[i].value === 'fractional') {
-                    typeSelect.options[i].text = '{{ texts.fractional_type_label }}';
-                } else if (typeSelect.options[i].value === 'moment') {
-                    typeSelect.options[i].text = '{{ texts.moment_type_label }}';
-                } else if (typeSelect.options[i].value === 'period') {
-                    typeSelect.options[i].text = '{{ texts.timespan_type_label }}';
-                }
-            }
+            populate('frac-int', 0, 99, 'Q');
+            populate('frac-num', 0, 99, 'N');
+            populate('frac-den', 0, 99, 'D');
+            populate('frac-whole', 0, 99, 'N');
+            populate('frac-den-copy', 0, 99, 'D');
 
-            const valueGroup = document.getElementById('value-group');
-            const currencyGroup = document.getElementById('currency-group');
-            const fracGroup = document.getElementById('fractional-group');
-            const dtContainer = document.getElementById('datetime-container');
-
-            function pad(num) { return num.toString().padStart(2, '0'); }
-
-            function populate(id, start, end, placeholder, usePad = true) {
-                const sel = document.getElementById(id);
-                if (!sel) return;
-                const currentVal = sel.value;
-                sel.innerHTML = '';
-
-                const opt = document.createElement('option');
-                opt.value = '';
-                opt.text = placeholder;
-                sel.appendChild(opt);
-
-                for (let i = start; i <= end; i++) {
-                    const o = document.createElement('option');
-                    o.value = i;
-                    o.text = usePad ? pad(i) : i.toString();
-                    sel.appendChild(o);
-                }
-                if (currentVal !== '') sel.value = currentVal;
-            }
-
-            for (let i = 0; i < 12; i++) {
-                populate(`curr-${i}`, 0, 9, '-', false);
-                const el = document.getElementById(`curr-${i}`);
-                el.addEventListener('change', function () {
-                    if (this.value !== '') {
-                        for (let j = i + 1; j < 12; j++) {
-                            const nextEl = document.getElementById(`curr-${j}`);
-                            if (nextEl.value === '') {
-                                nextEl.value = '0';
-                            }
-                        }
-                    }
             const fQ = document.getElementById('frac-int');
             const fN = document.getElementById('frac-num');
             const fD = document.getElementById('frac-den');

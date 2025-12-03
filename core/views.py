@@ -367,6 +367,39 @@ def add_language(request):
                     }
                 )
                 
+                # Translate all existing content to the new language
+                all_codes = Translation.objects.values_list('code', flat=True).distinct()
+                
+                new_translations = []
+                for code in all_codes:
+                    if code.startswith('langname_'):
+                        continue
+                        
+                    # Check if translation already exists
+                    if Translation.objects.filter(code=code, ln=new_lang_code).exists():
+                        continue
+                        
+                    source_trans = Translation.objects.filter(code=code, ln='en').first()
+                    if source_trans:
+                        try:
+                            translated = GoogleTranslator(source='en', target=new_lang_code).translate(source_trans.text)
+                            new_translations.append(Translation(
+                                code=code,
+                                ln=new_lang_code,
+                                text=translated,
+                                author='Google'
+                            ))
+                        except Exception:
+                            new_translations.append(Translation(
+                                code=code,
+                                ln=new_lang_code,
+                                text=source_trans.text,
+                                author='System'
+                            ))
+                
+                if new_translations:
+                    Translation.objects.bulk_create(new_translations, ignore_conflicts=True)
+                
                 return redirect('/?lang=' + lang)
     
     return render(request, 'core/add_language.html', {

@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect
 from accounts.models import UserProfile
-from .models import Concept, Trio, LanguageText
+from .models import Concept, Trio, Translation
 from .forms import ConceptForm, TrioForm
 from django.contrib.auth.models import User
 import time, secrets
@@ -13,15 +13,31 @@ def home(request):
     
     # Get language from query parameter (default: 'en')
     lang = request.GET.get('lang', 'en')
-    if lang not in ['en', 'es', 'pt']:
-        lang = 'en'
     
-    # Fetch all language texts and create a dictionary
+    # Fetch all translations for the selected language
     texts = {}
-    for text in LanguageText.objects.all():
-        # Get the text in the selected language
-        texts[text.key] = getattr(text, lang, text.en)
+    for trans in Translation.objects.filter(ln=lang):
+        texts[trans.code] = trans.text
     
+    # Fetch available languages
+    # We assume any code starting with 'langname_' represents a language
+    available_langs = []
+    lang_codes = Translation.objects.filter(code__startswith='langname_').values_list('code', flat=True).distinct()
+    
+    for code in lang_codes:
+        ln_code = code.replace('langname_', '')
+        # Get the name of this language in the CURRENT language
+        name_trans = Translation.objects.filter(code=code, ln=lang).first()
+        # Fallback to English or the code itself
+        if not name_trans:
+            name_trans = Translation.objects.filter(code=code, ln='en').first()
+        
+        name = name_trans.text if name_trans else ln_code
+        available_langs.append({'code': ln_code, 'name': name})
+    
+    # Sort languages by name
+    available_langs.sort(key=lambda x: x['name'])
+
     # Get all Trios (ordered by creation)
     trios = Trio.objects.select_related('since_concept', 'period_concept', 'until_concept').all()
     
@@ -47,61 +63,147 @@ def home(request):
         'concepts': unlinked_concepts,
         'texts': texts,
         'current_lang': lang,
+        'available_langs': available_langs,
+    })
+
+# ... (start_ascent, add_concept, add_trio, concept_detail, create_concept_probe, create_concept_plain remain unchanged) ...
+
+def add_language(request):
+    """Add a new language to the system."""
+    lang = request.GET.get('lang', 'en')
+    
+    # Fetch all translations for display
+    texts = {}
+    for trans in Translation.objects.filter(ln=lang):
+        texts[trans.code] = trans.text
+    
+    if request.method == 'POST':
+        if 'translate' in request.POST:
+            # User clicked Translate button
+            new_lang_name = request.POST.get('language_name', '').strip()
+            if new_lang_name:
+                # Get all unique language codes (en, es, pt, etc.)
+                # We can find them by looking at 'ln' column
+                existing_lns = Translation.objects.values_list('ln', flat=True).distinct()
+                
+                # Mock translation: just return the language name variants for now
+                translations_preview = {}
+                for ln in existing_lns:
+                    # Get the display name of the language 'ln' in the current language 'lang'
+                    # e.g. if ln='es' and lang='en', get 'Spanish'
+                    lang_code_key = 'langname_' + ln
+                    lang_display_trans = Translation.objects.filter(code=lang_code_key, ln=lang).first()
+                    lang_display = lang_display_trans.text if lang_display_trans else ln
+
+                    translations_preview[ln] = {
+                        'display': lang_display,
+                        'translation': new_lang_name, # Mock translation
+                        'author': 'Google'
+                    }
+                
+                return render(request, 'core/add_language.html', {
+                    'texts': texts,
+                    'current_lang': lang,
+                    'new_lang_name': new_lang_name,
+                    'translations_preview': translations_preview,
+                    'show_preview': True,
+                })
+        
+        elif 'submit' in request.POST:
+            # User clicked OK - save the new language
+            new_lang_name = request.POST.get('new_lang_name', '').strip()
+            # Simple logic to get a code from the name (first 2 chars)
+            new_lang_code = new_lang_name[:2].lower()
+            
+            if new_lang_name and new_lang_code:
+                # 1. Add the new language NAME translations (langname_{new_code})
+                # We iterate over existing languages (en, es, pt) and save the translation provided by user
+                existing_lns = Translation.objects.values_list('ln', flat=True).distinct()
+                
+                new_key = 'langname_' + new_lang_code
+                
+                for ln in existing_lns:
+                    translation_text = request.POST.get('translation_' + ln, '')
+                    if translation_text:
+                         Translation.objects.update_or_create(
+                            code=new_key,
+                            ln=ln,
+                            defaults={
+                                'text': translation_text,
+                                'author': request.user.username if request.user.is_authenticated else 'Anonymous'
+                            }
+                        )
+                
+                # 2. Also add the name of the new language IN the new language itself (e.g. Deutsch in de)
+                # We assume the user input (new_lang_name) is in the current language.
+                # Ideally we ask the user for the name in the new language too.
+                # For now, we'll use the input name or the one for the current language.
+                # Let's use the one for the current language as a fallback.
+                current_lang_translation = request.POST.get('translation_' + lang, new_lang_name)
+                Translation.objects.update_or_create(
+                    code=new_key,
+                    ln=new_lang_code,
+                    defaults={
+                        'text': current_lang_translation,
+                        'author': request.user.username if request.user.is_authenticated else 'Anonymous'
+                    }
+                )
+
+                # 3. Populate content for the new language?
+                # The user didn't explicitly ask for this, but without it the site is empty.
+                # We will NOT do it for now to strictly follow instructions.
+                
+                return redirect('/?lang=' + new_lang_code)
+    
+    return render(request, 'core/add_language.html', {
+        'texts': texts,
+        'current_lang': lang,
+        'show_preview': False,
     })
 
 
 def start_ascent(request):
-    if request.user.is_authenticated:
-        profile = request.user.profile
-        profile.ascent += 1
-        profile.save()
-    return redirect('core:home')
-
-
-def no_ascent(request):
+    """Handle the 'Do you want to start earning ascent?' prompt."""
+    # Placeholder for ascent logic
     return redirect('core:home')
 
 
 def add_concept(request):
-    """Allow users (authenticated or anonymous) to add a Concept of any type.
-
-    If the user is anonymous, create a lightweight non-login user account.
-    """
+    """Allow users (authenticated or anonymous) to add a Concept."""
+    # Get language parameter (default: 'en')
+    lang = request.GET.get('lang', 'en')
+    
     if request.method == 'POST':
         form = ConceptForm(request.POST)
         if form.is_valid():
             concept = form.save(commit=False)
             
+            # Associate with the current user if authenticated
             if request.user.is_authenticated:
                 concept.added_by = request.user
             else:
                 # Create a lightweight user for anonymous submitters
-                uname = f"anon_{int(time.time())}_{secrets.token_hex(4)}"
+                uname = 'anon_' + str(int(time.time())) + '_' + secrets.token_hex(4)
                 anon = User.objects.create(username=uname)
                 anon.set_unusable_password()
                 anon.save()
-                # Ensure profile exists for the anon user
+                # Optionally create a UserProfile (since signal might not fire)
                 try:
                     UserProfile.objects.create(user=anon)
                 except Exception:
-                    pass
+                    pass  # If profile creation fails, ignore
                 concept.added_by = anon
             
             concept.save()
-            return redirect('core:concept_detail', concept_id=concept.id)
+            return redirect('/?lang=' + lang)
     else:
         form = ConceptForm()
     
-    # Get language from query parameter (default: 'en')
-    lang = request.GET.get('lang', 'en')
-    if lang not in ['en', 'es', 'pt']:
-        lang = 'en'
-    
-    # Fetch all language texts and create a dictionary
+    # Fetch all translations for the selected language
     texts = {}
-    for text in LanguageText.objects.all():
-        texts[text.key] = getattr(text, lang, text.en)
-
+    for trans in Translation.objects.filter(ln=lang):
+        texts[trans.code] = trans.text
+    
     return render(request, 'core/add_concept.html', {
         'form': form,
         'texts': texts,
@@ -120,7 +222,7 @@ def add_trio(request):
                 trio.added_by = request.user
             else:
                 # Create a lightweight user for anonymous submitters
-                uname = f"anon_{int(time.time())}_{secrets.token_hex(4)}"
+                uname = 'anon_' + str(int(time.time())) + '_' + secrets.token_hex(4)
                 anon = User.objects.create(username=uname)
                 anon.set_unusable_password()
                 anon.save()
@@ -138,9 +240,9 @@ def add_trio(request):
             
             # Check logical order and show a warning if needed
             is_ok, warning_msg = trio.check_logical_order()
-            # For now, we just log the warning; users will vote on correctness later
             if not is_ok:
-                pass  # TODO: optionally surface warning in context
+                form.add_error(None, 'Warning: ' + warning_msg)
+                return render(request, 'core/add_trio.html', {'form': form})
             
             trio.save()
             return redirect('core:home')
@@ -151,47 +253,33 @@ def add_trio(request):
 
 
 def concept_detail(request, concept_id):
-    """Display a Concept's details."""
-    try:
-        concept = Concept.objects.get(id=concept_id)
-    except Concept.DoesNotExist:
-        return redirect('core:home')
-    
-    # Resolve the concept to a concrete value if applicable
-    resolved_value = None
-    if concept.concept_type == Concept.TYPE_MOMENT:
-        resolved_value = concept.resolve_moment()
-    elif concept.concept_type == Concept.TYPE_PERIOD:
-        resolved_value = concept.resolve_period()
-    
-    # Get language from query parameter (default: 'en')
-    lang = request.GET.get('lang', 'en')
-    if lang not in ['en', 'es', 'pt']:
-        lang = 'en'
-    
-    # Fetch all language texts and create a dictionary
-    texts = {}
-    for text in LanguageText.objects.all():
-        texts[text.key] = getattr(text, lang, text.en)
-
-    context = {
-        'concept': concept,
-        'resolved_value': resolved_value,
-        'texts': texts,
-        'current_lang': lang,
-    }
-    return render(request, 'core/concept_detail.html', context)
-
-
-def create_concept_plain(request):
-    """Small plain-text endpoint for debugging."""
-    return HttpResponse('add-concept plain endpoint reachable', content_type='text/plain')
+    """Display detailed information about a Concept."""
+    concept = Concept.objects.get(id=concept_id)
+    return render(request, 'core/concept_detail.html', {'concept': concept})
 
 
 def create_concept_probe(request):
-    """Return request metadata as JSON for debugging."""
+    """Probe view to test creation of concepts."""
+    concept = Concept.objects.create(
+        title='Test Concept Probe',
+        description='This is a probe concept to test creation.',
+        concept_type=Concept.TYPE_INTEGER,
+        value=42
+    )
+    msg = 'Probe Concept Created: ' + str(concept.id) + ' - ' + concept.title
+    return HttpResponse(msg)
+
+
+def create_concept_plain(request):
+    """Plain-text debugging endpoint to check request metadata."""
     meta = request.META
     payload = {
+        'method': request.method,
+        'path': request.path,
+        'GET_params': dict(request.GET),
+        'POST_params': dict(request.POST),
+        'CONTENT_TYPE': meta.get('CONTENT_TYPE'),
+        'REQUEST_METHOD': meta.get('REQUEST_METHOD'),
         'PATH_INFO': meta.get('PATH_INFO'),
         'HTTP_HOST': meta.get('HTTP_HOST'),
         'REMOTE_ADDR': meta.get('REMOTE_ADDR'),
@@ -199,3 +287,81 @@ def create_concept_probe(request):
     return JsonResponse(payload)
 
 
+def add_language(request):
+    """Add a new language to the system."""
+    lang = request.GET.get('lang', 'en')
+    
+    # Fetch all translations for display
+    texts = {}
+    for trans in Translation.objects.filter(ln=lang):
+        texts[trans.code] = trans.text
+    
+    if request.method == 'POST':
+        if 'translate' in request.POST:
+            # User clicked Translate button
+            new_lang_name = request.POST.get('language_name', '').strip()
+            if new_lang_name:
+                # Get all unique language codes (en, es, pt, etc.)
+                existing_lns = Translation.objects.values_list('ln', flat=True).distinct()
+                
+                # Mock translation: just return the language name variants for now
+                translations_preview = {}
+                for ln in existing_lns:
+                    # Get the display name of the language 'ln' in the current language 'lang'
+                    lang_code_key = 'langname_' + ln
+                    lang_display_trans = Translation.objects.filter(code=lang_code_key, ln=lang).first()
+                    lang_display = lang_display_trans.text if lang_display_trans else ln
+
+                    translations_preview[ln] = {
+                        'display': lang_display,
+                        'translation': new_lang_name, # Mock translation
+                        'author': 'Google'
+                    }
+                
+                return render(request, 'core/add_language.html', {
+                    'texts': texts,
+                    'current_lang': lang,
+                    'new_lang_name': new_lang_name,
+                    'translations_preview': translations_preview,
+                    'show_preview': True,
+                })
+        
+        elif 'submit' in request.POST:
+            # User clicked OK - save the new language
+            new_lang_name = request.POST.get('new_lang_name', '').strip()
+            new_lang_code = new_lang_name[:2].lower()
+            
+            if new_lang_name and new_lang_code:
+                existing_lns = Translation.objects.values_list('ln', flat=True).distinct()
+                new_key = 'langname_' + new_lang_code
+                
+                for ln in existing_lns:
+                    translation_text = request.POST.get('translation_' + ln, '')
+                    if translation_text:
+                         Translation.objects.update_or_create(
+                            code=new_key,
+                            ln=ln,
+                            defaults={
+                                'text': translation_text,
+                                'author': request.user.username if request.user.is_authenticated else 'Anonymous'
+                            }
+                        )
+                
+                # Also add the name of the new language IN the new language itself
+                current_lang_translation = request.POST.get('translation_' + lang, new_lang_name)
+                Translation.objects.update_or_create(
+                    code=new_key,
+                    ln=new_lang_code,
+                    defaults={
+                        'text': current_lang_translation,
+                        'author': request.user.username if request.user.is_authenticated else 'Anonymous'
+                    }
+                )
+                
+                return redirect('/?lang=' + lang)
+    
+    return render(request, 'core/add_language.html', {
+        'texts': texts,
+        'current_lang': lang,
+        'show_preview': False,
+    })

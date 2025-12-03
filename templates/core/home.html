@@ -44,7 +44,7 @@
             color: #b0b0b0;
         }
 
-        .btn {
+       .btn {
             display: inline-block;
             padding: 10px 16px;
             margin: 0 8px 8px 0;
@@ -87,7 +87,7 @@
         }
 
         .lang-selector select {
-            padding: 8px 12px;
+            padding:  8px 12px;
             background: #0f0f0f;
             color: #e0e0e0;
             border: 1px solid #333;
@@ -169,9 +169,9 @@
         <!-- Language Selector -->
         <div class="lang-selector">
             <select id="langSelect" onchange="changeLang()">
-                <option value="en" {% if current_lang == 'en' %}selected{% endif %}>English</option>
-                <option value="es" {% if current_lang == 'es' %}selected{% endif %}>Español</option>
-                <option value="pt" {% if current_lang == 'pt' %}selected{% endif %}>Português</option>
+                {% for lang in available_langs %}
+                <option value="{{ lang.code }}" {% if current_lang == lang.code %}selected{% endif %}>{{ lang.name }}</option>
+                {% endfor %}
             </select>
         </div>
 
@@ -245,6 +245,8 @@
             <a href="{% url 'core:add_concept' %}?lang={{ current_lang }}" class="btn btn-small">{{ texts.add_concept }}</a>
             <a href="{% url 'core:add_trio' %}?lang={{ current_lang }}" class="btn btn-small" style="background-color: #6c5aff;">
                 {{ texts.add_trio }}</a>
+            <a href="{% url 'core:add_language' %}?lang={{ current_lang }}" class="btn btn-small" style="background-color: #ff6c5a;">
+                {{ texts.add_language }}</a>
         </div>
 
     </div>

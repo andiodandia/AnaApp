@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ texts.add_language_title }}</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #121212;
+            color: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .card {
+            background: #1e1e1e;
+            padding: 30px;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 700px;
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        input, textarea {
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #333;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            box-sizing: border-box;
+        }
+
+        input[type="text"] {
+            flex: 1;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            background: #03dac6;
+            color: #000;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            background: #018786;
+        }
+
+        .btn-secondary {
+            background: #bbb;
+            color: #000;
+        }
+
+        .btn-secondary:hover {
+            background: #999;
+        }
+
+        .preview-section {
+            margin-top: 20px;
+        }
+
+        .translation-row {
+            display: grid;
+            grid-template-columns: 150px 1fr 100px;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .lang-label {
+            font-weight: bold;
+            text-align: right;
+            padding-right: 10px;
+        }
+
+        .author-label {
+            font-size: 0.85em;
+            color: #999;
+            text-align: center;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        label {
+            font-weight: bold;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>{{ texts.add_language_title }}</h2>
+        
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="input-row">
+                <label>{{ texts.language_name_label }}:</label>
+                <input type="text" name="language_name" value="{{ new_lang_name }}" required>
+                <button type="submit" name="translate" class="btn">{{ texts.translate_button }}</button>
+            </div>
+
+            {% if show_preview %}
+            <div class="preview-section">
+                <input type="hidden" name="new_lang_name" value="{{ new_lang_name }}">
+                <input type="hidden" name="new_lang_code" value="{{ new_lang_name|lower|slice:':2' }}">
+                
+                {% for lang_code, data in translations_preview.items %}
+                <div class="translation-row">
+                    <div class="lang-label">{{ data.display }}</div>
+                    <input type="text" name="translation_{{ lang_code }}" 
+                           value="{{ data.translation }}" 
+                           data-original-value="{{ data.translation }}"
+                           required 
+                           onblur="checkAuthor(this)">
+                    <div class="author-label" data-original-author="{{ data.author }}">{{ data.author }}</div>
+                </div>
+                {% endfor %}
+
+                <div class="button-container">
+                    <button type="submit" name="submit" class="btn">{{ texts.ok_button }}</button>
+                    <a href="{% url 'core:home' %}?lang={{ current_lang }}" class="btn btn-secondary">{{ texts.cancel }}</a>
+                </div>
+            </div>
+            {% else %}
+            <a href="{% url 'core:home' %}?lang={{ current_lang }}" class="btn btn-secondary">{{ texts.cancel }}</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <script>
+        const currentUsername = "{{ user.username|default:'Anonymous' }}";
+        
+        function checkAuthor(input) {
+            const row = input.closest('.translation-row');
+            const authorDiv = row.querySelector('.author-label');
+            const originalValue = input.getAttribute('data-original-value');
+            const originalAuthor = authorDiv.getAttribute('data-original-author');
+            
+            if (input.value !== originalValue) {
+                authorDiv.textContent = currentUsername;
+                authorDiv.style.color = "#bb86fc";
+            } else {
+                authorDiv.textContent = originalAuthor;
+                authorDiv.style.color = "#999"; // Reset color
+            }
+        }
+    </script>
+</body>
+</html>

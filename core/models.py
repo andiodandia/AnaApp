@@ -87,11 +87,15 @@ class Trio(models.Model):
         return True, ""
 
 
-class LanguageText(models.Model):
-    key = models.CharField(max_length=50, unique=True)
-    en = models.TextField(blank=True, verbose_name="English")
-    es = models.TextField(blank=True, verbose_name="Spanish")
-    pt = models.TextField(blank=True, verbose_name="Portuguese")
+class Translation(models.Model):
+    code = models.CharField(max_length=50)
+    ln = models.CharField(max_length=10)
+    text = models.TextField()
+    author = models.CharField(max_length=100, default='AnaApp')
+    
+    class Meta:
+        unique_together = ('code', 'ln')
     
     def __str__(self):
-        return self.key
+        return self.code + ' (' + self.ln + ')'
+

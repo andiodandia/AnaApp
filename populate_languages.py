@@ -4,7 +4,7 @@ import django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'AnaApp_BE_Django.settings')
 django.setup()
 
-from core.models import LanguageText
+from core.models import Translation
 
 data = [
     ('welcome_title', 'Welcome to AnaApp', 'Bienvenido a AnaApp', 'Bem-vindo ao AnaApp'),
@@ -43,12 +43,30 @@ data = [
     ('abbr_year', 'Y', 'A', 'A'),
     ('abbr_century_plural', 'Cs', 'Ss', 'Ss'),
     ('abbr_year_plural', 'Ys', 'As', 'As'),
+    ('add_language', '+ Add Language', '+ Añadir Idioma', '+ Adicionar Idioma'),
+    ('add_language_title', 'Add a Language', 'Añadir un Idioma', 'Adicionar um Idioma'),
+    ('language_name_label', 'Name', 'Nombre', 'Nome'),
+    ('translate_button', 'Translate', 'Traducir', 'Traduzir'),
+    ('language_column', 'Language', 'Idioma', 'Idioma'),
+    ('translation_column', 'Translation', 'Traducción', 'Tradução'),
+    ('ok_button', 'OK', 'OK', 'OK'),
+    ('langname_en', 'English', 'Inglés', 'Inglês'),
+    ('langname_es', 'Spanish', 'Español', 'Espanhol'),
+    ('langname_pt', 'Portuguese', 'Portugués', 'Português'),
 ]
 
-for key, en, es, pt in data:
-    LanguageText.objects.update_or_create(
-        key=key,
-        defaults={'en': en, 'es': es, 'pt': pt}
+for code, en, es, pt in data:
+    Translation.objects.update_or_create(
+        code=code, ln='en',
+        defaults={'text': en, 'author': 'AnaApp'}
+    )
+    Translation.objects.update_or_create(
+        code=code, ln='es',
+        defaults={'text': es, 'author': 'AnaApp'}
+    )
+    Translation.objects.update_or_create(
+        code=code, ln='pt',
+        defaults={'text': pt, 'author': 'AnaApp'}
     )
 
-print("Language texts populated successfully.")
+print('Translations populated successfully.')

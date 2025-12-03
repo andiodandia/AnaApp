@@ -8,6 +8,7 @@ urlpatterns = [
     path('start-ascent/', views.start_ascent, name='start_ascent'),
     path('add-concept/', views.add_concept, name='add_concept'),
     path('add-trio/', views.add_trio, name='add_trio'),
+    path('add-language/', views.add_language, name='add_language'),
     # short alias for add-concept
     path('new/', views.add_concept, name='new'),
     # plain-text test endpoint for debugging

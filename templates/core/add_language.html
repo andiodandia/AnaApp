@@ -64,6 +64,11 @@
             background: #018786;
         }
 
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+
         .btn-secondary {
             background: #bbb;
             color: #000;
@@ -73,7 +78,7 @@
             background: #999;
         }
 
-        .preview-section {
+        .translation-section {
             margin-top: 20px;
         }
 
@@ -113,52 +118,121 @@
     <div class="card">
         <h2>{{ texts.add_language_title }}</h2>
         
-        <form method="post" onsubmit="handleSubmit(event)">
+        <form method="post" id="languageForm">
             {% csrf_token %}
             
             <div class="input-row">
                 <label>{{ texts.language_name_label }}:</label>
-                <input type="text" name="language_name" value="{{ new_lang_name }}" required>
-                <button type="submit" name="translate" class="btn">{{ texts.translate_button }}</button>
+                <input type="text" id="languageNameInput" name="language_name" required>
+                <button type="button" id="translateBtn" class="btn" onclick="startTranslation()">{{ texts.translate_button }}</button>
             </div>
 
-            {% if show_preview %}
-            <div class="preview-section">
-                <input type="hidden" name="new_lang_name" value="{{ new_lang_name }}">
-                <input type="hidden" name="new_lang_code" value="{{ new_lang_name|lower|slice:':2' }}">
+            <div class="translation-section" id="translationSection">
+                <input type="hidden" id="newLangName" name="new_lang_name" value="">
                 
-                {% for lang_code, data in translations_preview.items %}
+                {% for lang in languages_list %}
                 <div class="translation-row">
-                    <div class="lang-label">{{ data.display }}</div>
-                    <input type="text" name="translation_{{ lang_code }}" 
-                           value="{{ data.translation }}" 
-                           data-original-value="{{ data.translation }}"
+                    <div class="lang-label">{{ lang.display }}</div>
+                    <input type="text" name="translation_{{ lang.code }}" 
+                           id="trans_{{ lang.code }}"
+                           data-lang-code="{{ lang.code }}"
                            required 
                            onblur="checkAuthor(this)">
-                    <div class="author-label" data-original-author="{{ data.author }}">{{ data.author }}</div>
+                    <div class="author-label" id="author_{{ lang.code }}"></div>
                 </div>
                 {% endfor %}
 
                 <div class="button-container">
-                    <button type="submit" name="submit" class="btn">{{ texts.ok_button }}</button>
+                    <button type="submit" name="submit" id="submitBtn" class="btn" disabled>{{ texts.translate_all_pages }}</button>
                     <a href="{% url 'core:home' %}?lang={{ current_lang }}" class="btn btn-secondary">{{ texts.cancel }}</a>
                 </div>
             </div>
-            {% else %}
-            <a href="{% url 'core:home' %}?lang={{ current_lang }}" class="btn btn-secondary">{{ texts.cancel }}</a>
-            {% endif %}
         </form>
-    </div>
-
-    <div id="loadingOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:9999; align-items:center; justify-content:center;">
-        <div style="text-align:center; color:#e0e0e0; font-size:1.5em; font-weight:bold;">
-            <div style="margin-bottom:20px; font-size:3em;">⏳</div>
-            <div>Translating all AnaApp pages to the new language</div>
-        </div>
     </div>
 
     <script>
         const currentUsername = "{{ user.username|default:'Anonymous' }}";
+        const currentLang = "{{ current_lang }}";
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        
+        let translatedCount = 0;
+        let totalToTranslate = 0;
+        
+        async function startTranslation() {
+            const langName = document.getElementById('languageNameInput').value.trim();
+            if (!langName) return;
+            
+            document.getElementById('newLangName').value = langName;
+            
+            const translateBtn = document.getElementById('translateBtn');
+            translateBtn.textContent = 'Translating';
+            translateBtn.style.background = '#cf6679';
+            translateBtn.disabled = true;
+            
+            const langCodes = [];
+            document.querySelectorAll('[data-lang-code]').forEach(input => {
+                langCodes.push(input.getAttribute('data-lang-code'));
+            });
+            
+            totalToTranslate = langCodes.length;
+            translatedCount = 0;
+            
+            const promises = langCodes.map(langCode => translateOneLang(langName, langCode));
+            await Promise.all(promises);
+            
+            translateBtn.textContent = 'Translated';
+            translateBtn.style.background = '#6c5aff';
+            document.getElementById('submitBtn').disabled = false;
+        }
+        
+        async function translateOneLang(langName, targetLang) {
+            try {
+                const response = await fetch('/translate-language-name/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify({
+                        language_name: langName,
+                        source_lang: currentLang,
+                        target_lang: targetLang
+                    })
+                });
+                
+                const data = await response.json();
+                
+                const inputField = document.getElementById('trans_' + targetLang);
+                const authorField = document.getElementById('author_' + targetLang);
+                
+                if (data.success !== false) {
+                    inputField.value = data.translation || langName;
+                    authorField.textContent = data.author || 'Failed10Times';
+                    inputField.setAttribute('data-original-value', data.translation || langName);
+                    authorField.setAttribute('data-original-author', data.author || 'Failed10Times');
+                } else {
+                    // Use the author from the failed response (should be 'Failed10Times')
+                    inputField.value = data.translation || langName;
+                    authorField.textContent = data.author || 'Failed10Times';
+                    inputField.setAttribute('data-original-value', data.translation || langName);
+                    authorField.setAttribute('data-original-author', data.author || 'Failed10Times');
+                }
+                
+                translatedCount++;
+            } catch (error) {
+                console.error('Translation error for ' + targetLang + ':', error);
+                // Set fallback even on error
+                const inputField = document.getElementById('trans_' + targetLang);
+                const authorField = document.getElementById('author_' + targetLang);
+                if (inputField && authorField) {
+                    inputField.value = langName;
+                    authorField.textContent = 'NetworkError';
+                    inputField.setAttribute('data-original-value', langName);
+                    authorField.setAttribute('data-original-author', 'NetworkError');
+                }
+                translatedCount++;
+            }
+        }
         
         function checkAuthor(input) {
             const row = input.closest('.translation-row');
@@ -175,12 +249,14 @@
             }
         }
         
-        function handleSubmit(e) {
-            const submitBtn = document.querySelector('button[name="submit"]');
-            if (submitBtn && document.activeElement === submitBtn) {
-                document.getElementById('loadingOverlay').style.display = 'flex';
+        document.getElementById('languageForm').addEventListener('submit', function(e) {
+            const submitBtn = document.getElementById('submitBtn');
+            if (!submitBtn.disabled) {
+                submitBtn.textContent = 'Translating all AnaApp pages';
+                submitBtn.style.background = '#cf6679';
+                submitBtn.disabled = true;
             }
-        }
+        });
     </script>
 </body>
 </html>

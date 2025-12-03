@@ -50,6 +50,7 @@ data = [
     ('language_column', 'Language', 'Idioma', 'Idioma'),
     ('translation_column', 'Translation', 'Traducción', 'Tradução'),
     ('ok_button', 'OK', 'OK', 'OK'),
+    ('translate_all_pages', 'Translate all AnaApp pages', 'Traducir todas las páginas de AnaApp', 'Traduzir todas as páginas do AnaApp'),
     ('langname_en', 'English', 'Inglés', 'Inglês'),
     ('langname_es', 'Spanish', 'Español', 'Espanhol'),
     ('langname_pt', 'Portuguese', 'Portugués', 'Português'),

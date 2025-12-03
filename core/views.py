@@ -297,51 +297,24 @@ def add_language(request):
     for trans in Translation.objects.filter(ln=lang):
         texts[trans.code] = trans.text
     
+    # Get all existing language codes
+    existing_lns = list(Translation.objects.values_list('ln', flat=True).distinct())
+    
+    # Build language list with display names
+    languages_list = []
+    for ln in existing_lns:
+        lang_code_key = 'langname_' + ln
+        lang_display_trans = Translation.objects.filter(code=lang_code_key, ln=lang).first()
+        lang_display = lang_display_trans.text if lang_display_trans else ln
+        languages_list.append({'code': ln, 'display': lang_display})
+    
     if request.method == 'POST':
-        if 'translate' in request.POST:
-            # User clicked Translate button
-            new_lang_name = request.POST.get('language_name', '').strip()
-            if new_lang_name:
-                # Get all unique language codes (en, es, pt, etc.)
-                existing_lns = Translation.objects.values_list('ln', flat=True).distinct()
-                
-                translations_preview = {}
-                for ln in existing_lns:
-                    # Get the display name of the language 'ln' in the current language 'lang'
-                    lang_code_key = 'langname_' + ln
-                    lang_display_trans = Translation.objects.filter(code=lang_code_key, ln=lang).first()
-                    lang_display = lang_display_trans.text if lang_display_trans else ln
-
-                    # Translate
-                    try:
-                        translated = GoogleTranslator(source=lang, target=ln).translate(new_lang_name)
-                        trans_text = translated
-                        author = 'Google'
-                    except Exception:
-                        trans_text = new_lang_name
-                        author = 'System'
-
-                    translations_preview[ln] = {
-                        'display': lang_display,
-                        'translation': trans_text, 
-                        'author': author
-                    }
-                
-                return render(request, 'core/add_language.html', {
-                    'texts': texts,
-                    'current_lang': lang,
-                    'new_lang_name': new_lang_name,
-                    'translations_preview': translations_preview,
-                    'show_preview': True,
-                })
-        
-        elif 'submit' in request.POST:
-            # User clicked OK - save the new language
+        if 'submit' in request.POST:
+            # User clicked final submit - save the new language
             new_lang_name = request.POST.get('new_lang_name', '').strip()
             new_lang_code = new_lang_name[:2].lower()
             
             if new_lang_name and new_lang_code:
-                existing_lns = Translation.objects.values_list('ln', flat=True).distinct()
                 new_key = 'langname_' + new_lang_code
                 
                 for ln in existing_lns:
@@ -357,12 +330,11 @@ def add_language(request):
                         )
                 
                 # Also add the name of the new language IN the new language itself
-                current_lang_translation = request.POST.get('translation_' + lang, new_lang_name)
                 Translation.objects.update_or_create(
                     code=new_key,
                     ln=new_lang_code,
                     defaults={
-                        'text': current_lang_translation,
+                        'text': new_lang_name,
                         'author': request.user.username if request.user.is_authenticated else 'Anonymous'
                     }
                 )
@@ -405,5 +377,49 @@ def add_language(request):
     return render(request, 'core/add_language.html', {
         'texts': texts,
         'current_lang': lang,
-        'show_preview': False,
+        'languages_list': languages_list,
     })
+
+
+def translate_language_name(request):
+    """AJAX endpoint to translate a language name."""
+    if request.method == 'POST':
+        import json
+        import time
+        data = json.loads(request.body)
+        new_lang_name = data.get('language_name', '').strip()
+        target_lang = data.get('target_lang', 'en')
+        source_lang = data.get('source_lang', 'en')
+        
+        if new_lang_name and target_lang:
+            # Try up to 10 times
+            max_attempts = 10
+            for attempt in range(max_attempts):
+                try:
+                    translated = GoogleTranslator(source=source_lang, target=target_lang).translate(new_lang_name)
+                    return JsonResponse({
+                        'success': True,
+                        'translation': translated,
+                        'author': 'Google'
+                    })
+                except Exception as e:
+                    if attempt < max_attempts - 1:
+                        time.sleep(0.5)  # Wait half second before retry
+                        continue
+                    else:
+                        # All attempts failed - try to get English translation as fallback
+                        english_translation = new_lang_name
+                        if target_lang != 'en' and source_lang != 'en':
+                            try:
+                                english_translation = GoogleTranslator(source=source_lang, target='en').translate(new_lang_name)
+                            except:
+                                pass
+                        
+                        return JsonResponse({
+                            'success': False,
+                            'translation': english_translation,
+                            'author': 'Failed10Times',
+                            'error': str(e)
+                        })
+        
+    return JsonResponse({'success': False, 'error': 'Invalid request'})

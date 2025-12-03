@@ -5,6 +5,7 @@ from .forms import ConceptForm, TrioForm
 from django.contrib.auth.models import User
 import time, secrets
 from django.http import HttpResponse, JsonResponse
+from deep_translator import GoogleTranslator
 
 
 def home(request):
@@ -304,7 +305,6 @@ def add_language(request):
                 # Get all unique language codes (en, es, pt, etc.)
                 existing_lns = Translation.objects.values_list('ln', flat=True).distinct()
                 
-                # Mock translation: just return the language name variants for now
                 translations_preview = {}
                 for ln in existing_lns:
                     # Get the display name of the language 'ln' in the current language 'lang'
@@ -312,10 +312,19 @@ def add_language(request):
                     lang_display_trans = Translation.objects.filter(code=lang_code_key, ln=lang).first()
                     lang_display = lang_display_trans.text if lang_display_trans else ln
 
+                    # Translate
+                    try:
+                        translated = GoogleTranslator(source=lang, target=ln).translate(new_lang_name)
+                        trans_text = translated
+                        author = 'Google'
+                    except Exception:
+                        trans_text = new_lang_name
+                        author = 'System'
+
                     translations_preview[ln] = {
                         'display': lang_display,
-                        'translation': new_lang_name, # Mock translation
-                        'author': 'Google'
+                        'translation': trans_text, 
+                        'author': author
                     }
                 
                 return render(request, 'core/add_language.html', {

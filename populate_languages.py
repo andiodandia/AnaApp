@@ -48,6 +48,10 @@ data = [
     ('language_name_label', 'Name', 'Nombre', 'Nome'),
     ('translate_button', 'Translate', 'Traducir', 'Traduzir'),
     ('translated_button', 'Translated', 'Traducido', 'Traduzido'),
+    ('not_a_language_error', 'is not a recognized language code', 'no es un código de idioma reconocido', 'não é um código de idioma reconhecido'),
+    ('not_a_language_button', 'Not a language', 'No es un idioma', 'Não é um idioma'),
+    ('translating_button', 'Translating...', 'Traduciendo...', 'Traduzindo...'),
+    ('select_language_placeholder', 'Select a language...', 'Seleccione un idioma...', 'Selecione um idioma...'),
     ('language_column', 'Language', 'Idioma', 'Idioma'),
     ('translation_column', 'Translation', 'Traducción', 'Tradução'),
     ('ok_button', 'OK', 'OK', 'OK'),
@@ -55,6 +59,14 @@ data = [
     ('langname_en', 'English', 'Inglés', 'Inglês'),
     ('langname_es', 'Spanish', 'Español', 'Espanhol'),
     ('langname_pt', 'Portuguese', 'Portugués', 'Português'),
+    ('langname_cs', 'Czech', 'Checo', 'Tcheco'),
+    ('langname_nl', 'Dutch', 'Holandés', 'Holandês'),
+    ('langname_fa', 'Persian', 'Persa', 'Persa'),
+    ('langname_fi', 'Finnish', 'Finlandés', 'Finlandês'),
+    ('langname_no', 'Norwegian', 'Noruego', 'Norueguês'),
+    ('langname_sv', 'Swedish', 'Sueco', 'Sueco'),
+    ('langname_ru', 'Russian', 'Ruso', 'Russo'),
+    ('langname_it', 'Italian', 'Italiano', 'Italiano'),
 ]
 
 for code, en, es, pt in data:

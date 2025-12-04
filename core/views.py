@@ -21,17 +21,17 @@ def home(request):
         texts[trans.code] = trans.text
     
     # Fetch available languages
-    # We assume any code starting with 'langname_' represents a language
+    # Get all distinct language codes from the 'ln' column (these are the actual available languages)
     available_langs = []
-    lang_codes = Translation.objects.filter(code__startswith='langname_').values_list('code', flat=True).distinct()
+    lang_codes = Translation.objects.values_list('ln', flat=True).distinct()
     
-    for code in lang_codes:
-        ln_code = code.replace('langname_', '')
+    for ln_code in lang_codes:
         # Get the name of this language in the CURRENT language
-        name_trans = Translation.objects.filter(code=code, ln=lang).first()
+        code_key = f'langname_{ln_code}'
+        name_trans = Translation.objects.filter(code=code_key, ln=lang).first()
         # Fallback to English or the code itself
         if not name_trans:
-            name_trans = Translation.objects.filter(code=code, ln='en').first()
+            name_trans = Translation.objects.filter(code=code_key, ln='en').first()
         
         name = name_trans.text if name_trans else ln_code
         available_langs.append({'code': ln_code, 'name': name})
@@ -312,7 +312,11 @@ def add_language(request):
         if 'submit' in request.POST:
             # User clicked final submit - save the new language
             new_lang_name = request.POST.get('new_lang_name', '').strip()
-            new_lang_code = new_lang_name[:2].lower()
+            new_lang_code = request.POST.get('new_lang_code', '').strip()
+            
+            # Fallback if code not provided
+            if not new_lang_code:
+                new_lang_code = new_lang_name[:2].lower()
             
             if new_lang_name and new_lang_code:
                 new_key = 'langname_' + new_lang_code
@@ -392,11 +396,28 @@ def translate_language_name(request):
         source_lang = data.get('source_lang', 'en')
         
         if new_lang_name and target_lang:
+            # Check casing of input
+            is_title_case = new_lang_name and new_lang_name[0].isupper()
+            
             # Try up to 10 times
             max_attempts = 10
             for attempt in range(max_attempts):
                 try:
                     translated = GoogleTranslator(source=source_lang, target=target_lang).translate(new_lang_name)
+                    
+                    # Always apply Title Case
+                    translated = ' '.join(word.capitalize() for word in translated.split())
+                    
+                    # Fix: Capitalize country names in parentheses
+                    # Google Translator often lowercases them: "(bélgica)" → "(Bélgica)"
+                    # Must be done AFTER title casing because capitalize() lowercases the rest of the word!
+                    import re
+                    translated = re.sub(
+                        r'\((.)',
+                        lambda m: f'({m.group(1).upper()}',
+                        translated
+                    )
+                    
                     return JsonResponse({
                         'success': True,
                         'translation': translated,
@@ -412,6 +433,8 @@ def translate_language_name(request):
                         if target_lang != 'en' and source_lang != 'en':
                             try:
                                 english_translation = GoogleTranslator(source=source_lang, target='en').translate(new_lang_name)
+                                # Apply Title Case to fallback too
+                                english_translation = ' '.join(word.capitalize() for word in english_translation.split())
                             except:
                                 pass
                         
@@ -422,4 +445,230 @@ def translate_language_name(request):
                             'error': str(e)
                         })
         
+    return JsonResponse({'success': False, 'error': 'Invalid request'})
+
+
+def get_language_code_from_name(request):
+    import json
+    import langcodes
+    if request.method == 'POST':
+        data = json.loads(request.body)
+        language_name = data.get('language_name', '').strip()
+        source_lang = data.get('source_lang', 'en')
+        if not language_name:
+            return JsonResponse({'success': False, 'error': 'No language name'})
+        english_name = language_name
+        if source_lang != 'en':
+            try:
+                english_name = GoogleTranslator(source=source_lang, target='en').translate(language_name)
+            except:
+                pass
+        
+        # FIRST: Check if this might be a nationality/country-based query
+        # Fetch countries data to check demonyms (nationalities)
+        import pycountry
+        import requests
+        candidates = []
+        search_term = english_name.lower()
+        country_matches = []
+        
+        try:
+            # Cache the countries data 
+            if not hasattr(get_language_code_from_name, '_countries_data'):
+                response = requests.get(
+                    'https://raw.githubusercontent.com/mledoze/countries/master/countries.json',
+                    timeout=5
+                )
+                get_language_code_from_name._countries_data = response.json()
+            
+            countries_data = get_language_code_from_name._countries_data
+            
+            # Search for countries by demonym (nationality) OR country name
+            for country_info in countries_data:
+                # Check country name
+                country_name = country_info.get('name', {}).get('common', '').lower()
+                if search_term in country_name or country_name in search_term:
+                    # Get the pycountry object for this country
+                    country_code = country_info.get('cca2')
+                    if country_code:
+                        try:
+                            country_obj = pycountry.countries.get(alpha_2=country_code)
+                            if country_obj and country_obj not in country_matches:
+                                country_matches.append(country_obj)
+                        except:
+                            pass
+                
+                #Check demonyms (nationalities) in English
+                demonyms = country_info.get('demonyms', {})
+                eng_demonyms = demonyms.get('eng', {})
+                for gender_key in ['m', 'f']:
+                    demonym = eng_demonyms.get(gender_key, '').lower()
+                    if demonym and search_term == demonym:
+                        # Exact match on nationality!
+                        country_code = country_info.get('cca2')
+                        if country_code:
+                            try:
+                                country_obj = pycountry.countries.get(alpha_2=country_code)
+                                if country_obj and country_obj not in country_matches:
+                                    country_matches.append(country_obj)
+                            except:
+                                pass
+        except Exception as e:
+            print(f"DEBUG: Error fetching countries for nationality matching: {e}")
+            pass
+        
+        print(f"DEBUG: english_name={english_name}, country_matches={[c.name for c in country_matches]}")
+        
+        # If we found country matches, DON'T try langcodes - go straight to returning candidates
+        if not country_matches:
+            # No country match - try langcodes.find() for regular language names
+            try:
+                lang = langcodes.find(english_name)
+                
+                # User wants ISO 639-3 (3 letters) for base languages
+                # But wants to keep regions like pt-BR
+                if lang.region:
+                    code = lang.to_tag() # e.g. pt-BR
+                else:
+                    code = lang.to_alpha3() # e.g. ces, nld
+                    
+                if lang.language:
+                    return JsonResponse({'success': True, 'code': code, 'english_name': english_name})
+            except:
+                pass
+        
+        
+        
+        
+        # If we found matching countries, return their actual spoken languages
+        if country_matches:
+            # Fetch authoritative language data from mledoze/countries (ISO 3166-1 standard)
+            # This includes ALL official languages for every country, even rare ones
+            import requests
+            import json
+            
+            try:
+                # Cache the data in memory for performance (could also use Django cache)
+                if not hasattr(get_language_code_from_name, '_countries_data'):
+                    response = requests.get(
+                        'https://raw.githubusercontent.com/mledoze/countries/master/countries.json',
+                        timeout=5
+                    )
+                    get_language_code_from_name._countries_data = response.json()
+                
+                countries_data = get_language_code_from_name._countries_data
+                
+                for country in country_matches:
+                    country_code = country.alpha_2
+                    
+                    # Find this country in the data
+                    country_info = next((c for c in countries_data if c.get('cca2') == country_code), None)
+                    
+                    if country_info and 'languages' in country_info:
+                        # Get all language codes for this country
+                        for lang_iso3, lang_name_english in country_info['languages'].items():
+                            # The data uses ISO 639-3 codes, we need ISO 639-1 for BCP 47
+                            # Try to convert to 2-letter code if possible
+                            try:
+                                # Try to find the language by ISO 639-3 code
+                                lang_obj = pycountry.languages.get(alpha_3=lang_iso3)
+                                if lang_obj and hasattr(lang_obj, 'alpha_2'):
+                                    lang_code = lang_obj.alpha_2
+                                else:
+                                    # No 2-letter code, use the 3-letter one
+                                    lang_code = lang_iso3
+                            except:
+                                # Fallback to using the 3-letter code
+                                lang_code = lang_iso3
+                            
+                            bcp_tag = f"{lang_code}-{country_code}"
+                            try:
+                                lang_tag = langcodes.get(bcp_tag)
+                                # Fix capitalization: properly title-case the country name
+                                display_name = lang_tag.display_name('en')
+                                # Replace lowercase country name with proper Title Case
+                                if country.name.lower() in display_name.lower():
+                                    # Find the country name part and replace with Title Case
+                                    display_name = display_name.replace(
+                                        country.name.lower(),
+                                        country.name
+                                    ).replace(
+                                        country.name.lower().capitalize(),
+                                        country.name
+                                    )
+                                candidates.append({'name': display_name, 'code': bcp_tag})
+                            except:
+                                # Fallback: create display name manually
+                                display_name = f"{lang_name_english} ({country.name})"
+                                candidates.append({'name': display_name, 'code': bcp_tag})
+            
+            except Exception as e:
+                # Fallback: if fetching fails, return empty
+                print(f"Error fetching country language data: {e}")
+                pass
+        
+        # Also search in languages directly if no candidates yet
+        if not candidates:
+            for lang in pycountry.languages:
+                if hasattr(lang, 'name') and search_term in lang.name.lower():
+                    # Filter out Sign Language
+                    if 'sign language' in lang.name.lower():
+                        continue
+                        
+                    candidates.append({'name': lang.name, 'code': getattr(lang, 'alpha_2', getattr(lang, 'alpha_3', ''))})
+        
+        # Filter candidates with valid codes and limit to top 10
+        valid_candidates = [c for c in candidates if c.get('code')][:10]
+        
+        # Translate candidate names to source_lang
+        if valid_candidates and source_lang != 'en':
+            try:
+                # Batch translate would be better but we'll do loop for now (max 10)
+                translator = GoogleTranslator(source='en', target=source_lang)
+                
+                # Check casing of input
+                is_title_case = language_name and language_name[0].isupper()
+                
+                for c in valid_candidates:
+                    translated_name = translator.translate(c['name'])
+                    
+                    # Always apply Title Case
+                    translated_name = ' '.join(word.capitalize() for word in translated_name.split())
+                    
+                    # Fix: Capitalize country names in parentheses
+                    # Google Translator often lowercases them: "(bélgica)" → "(Bélgica)"
+                    # Must be done AFTER title casing because capitalize() lowercases the rest of the word!
+                    import re
+                    translated_name = re.sub(
+                        r'\((.)',
+                        lambda m: f'({m.group(1).upper()}',
+                        translated_name
+                    )
+                    
+                    c['name'] = translated_name
+            except:
+                pass
+
+        if len(valid_candidates) == 1:
+            # Single match found - auto-correct
+            c = valid_candidates[0]
+            return JsonResponse({
+                'success': True,
+                'code': c['code'],
+                'english_name': english_name,
+                'corrected_name': c['name']
+            })
+        
+        if valid_candidates:
+             return JsonResponse({
+                'success': False, 
+                'error': 'Ambiguous language',
+                'candidates': valid_candidates,
+                'english_name': english_name
+            })
+            
+        return JsonResponse({
+            'success': False,             'error': 'Could not find standard code',
+            'english_name': english_name
+        })
     return JsonResponse({'success': False, 'error': 'Invalid request'})

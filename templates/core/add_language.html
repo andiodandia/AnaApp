@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="version" content="Last-Modified: 2025-12-04 14:45:00 ALWAYS TITLE CASE">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>{{ texts.add_language_title }}</title>
     <style>
         body {
@@ -123,9 +127,12 @@
             
             <div class="input-row">
                 <label>{{ texts.language_name_label }}:</label>
-                <input type="text" id="languageNameInput" name="language_name" required>
+                <input type="text" id="languageNameInput" name="language_name" required 
+                       onkeypress="if(event.key === 'Enter') { event.preventDefault(); startTranslation(); }">
                 <button type="button" id="translateBtn" class="btn" onclick="startTranslation()">{{ texts.translate_button }}</button>
             </div>
+            
+            <div id="languageError" style="display:none; color:#cf6679; margin-bottom:15px; font-weight:bold;"></div>
 
             <div class="translation-section" id="translationSection">
                 <input type="hidden" id="newLangName" name="new_lang_name" value="">
@@ -158,20 +165,148 @@
         let translatedCount = 0;
         let totalToTranslate = 0;
         
-        async function startTranslation() {
-            const langName = document.getElementById('languageNameInput').value.trim();
+        async function startTranslation(knownCode = null) {
+            let langName = document.getElementById('languageNameInput').value.trim();
             if (!langName) return;
+            
+            // Hide any previous error
+            document.getElementById('languageError').style.display = 'none';
             
             document.getElementById('newLangName').value = langName;
             
             const translateBtn = document.getElementById('translateBtn');
-            translateBtn.textContent = 'Translating';
+            translateBtn.textContent = "{{ texts.translating_button }}";
             translateBtn.style.background = '#cf6679';
             translateBtn.disabled = true;
+            
+            // First, get the proper language code
+            let langCode = knownCode || langName.substring(0, 2).toLowerCase();
+            let isValidLanguage = false;
+            
+            if (!knownCode) {
+                try {
+                    const codeResponse = await fetch('/get-language-code/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken
+                        },
+                        body: JSON.stringify({
+                            language_name: langName,
+                            source_lang: currentLang
+                        })
+                    });
+                    
+                    const codeData = await codeResponse.json();
+                    if (codeData.success && codeData.code) {
+                        langCode = codeData.code;
+                        isValidLanguage = true;
+                        
+                        // If auto-corrected name is provided, update the input
+                        if (codeData.corrected_name) {
+                            let finalName = codeData.corrected_name;
+                            // Check if original input started with uppercase
+                            if (langName.length > 0 && langName[0] === langName[0].toUpperCase()) {
+                                // Convert to Title Case (First letter of each word)
+                                finalName = finalName.split(' ').map(word => 
+                                    word.charAt(0).toUpperCase() + word.slice(1)
+                                ).join(' ');
+                            }
+                            
+                            document.getElementById('languageNameInput').value = finalName;
+                            document.getElementById('newLangName').value = finalName;
+                            
+                            // Update the variable used for translations
+                            langName = finalName;
+                        }
+                    } else if (codeData.candidates && codeData.candidates.length > 0) {
+                        // Ambiguous: replace input with dropdown
+                        const inputField = document.getElementById('languageNameInput');
+                        inputField.style.display = 'none';
+                        
+                        const select = document.createElement('select');
+                        select.id = 'ambiguitySelect';
+                        select.style.flex = '1';
+                        select.style.padding = '10px';
+                        select.style.borderRadius = '4px';
+                        select.style.border = '1px solid #333';
+                        select.style.background = '#0f0f0f';
+                        select.style.color = '#e0e0e0';
+                        
+                        const defaultOption = document.createElement('option');
+                        defaultOption.text = "{{ texts.select_language_placeholder }}";
+                        defaultOption.value = "";
+                        select.add(defaultOption);
+                        
+                        codeData.candidates.forEach(c => {
+                            const option = document.createElement('option');
+                            option.text = c.name;
+                            option.value = c.name;
+                            option.setAttribute('data-code', c.code);
+                            select.add(option);
+                        });
+                        
+                        select.onchange = function() {
+                            if (this.value) {
+                                let finalName = this.value;
+                                const selectedOption = this.options[this.selectedIndex];
+                                const selectedCode = selectedOption.getAttribute('data-code');
+                                
+                                // Check if original input started with uppercase
+                                // langName is available from closure
+                                if (langName.length > 0 && langName[0] === langName[0].toUpperCase()) {
+                                    // Convert to Title Case (First letter of each word)
+                                    finalName = finalName.split(' ').map(word => 
+                                        word.charAt(0).toUpperCase() + word.slice(1)
+                                    ).join(' ');
+                                }
+                                
+                                inputField.value = finalName;
+                                inputField.style.display = 'block';
+                                this.remove();
+                                // Auto-click translate to proceed with KNOWN code
+                                startTranslation(selectedCode);
+                            }
+                        };
+                        
+                        inputField.parentNode.insertBefore(select, inputField);
+                        
+                        translateBtn.textContent = "{{ texts.translate_button }}";
+                        translateBtn.style.background = '#03dac6';
+                        translateBtn.disabled = false;
+                        return;
+                    } else {
+                        // Change button to red "Not a language"
+                        translateBtn.textContent = "{{ texts.not_a_language_button }}";
+                        translateBtn.style.background = '#cf6679';
+                        translateBtn.disabled = true;
+                        return;
+                    }
+                } catch (error) {
+                    console.error('Error getting language code:', error);
+                    translateBtn.textContent = "{{ texts.translate_button }}";
+                    translateBtn.style.background = '#03dac6';
+                    translateBtn.disabled = false;
+                    return;
+                }
+            }
+            
+            // Store the language code in a hidden field
+            if (!document.getElementById('newLangCode')) {
+                const codeInput = document.createElement('input');
+                codeInput.type = 'hidden';
+                codeInput.id = 'newLangCode';
+                codeInput.name = 'new_lang_code';
+                document.getElementById('languageForm').appendChild(codeInput);
+            }
+            document.getElementById('newLangCode').value = langCode;
             
             const langCodes = [];
             document.querySelectorAll('[data-lang-code]').forEach(input => {
                 langCodes.push(input.getAttribute('data-lang-code'));
+                // Clear the field and author immediately
+                document.getElementById('trans_' + input.getAttribute('data-lang-code')).value = '';
+                document.getElementById('author_' + input.getAttribute('data-lang-code')).textContent = '';
             });
             
             totalToTranslate = langCodes.length;
@@ -188,7 +323,10 @@
         // Reset button when language name changes
         document.getElementById('languageNameInput').addEventListener('input', function() {
             const translateBtn = document.getElementById('translateBtn');
-            if (translateBtn.textContent === "{{ texts.translated_button }}" || translateBtn.textContent === 'Translating') {
+            const currentText = translateBtn.textContent;
+            if (currentText === "{{ texts.translated_button }}" || 
+                currentText === 'Translating' || 
+                currentText === "{{ texts.not_a_language_button }}") {
                 translateBtn.textContent = "{{ texts.translate_button }}";
                 translateBtn.style.background = '#03dac6';
                 translateBtn.disabled = false;

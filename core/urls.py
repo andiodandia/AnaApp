@@ -10,6 +10,7 @@ urlpatterns = [
     path('add-trio/', views.add_trio, name='add_trio'),
     path('add-language/', views.add_language, name='add_language'),
     path('translate-language-name/', views.translate_language_name, name='translate_language_name'),
+    path('get-language-code/', views.get_language_code_from_name, name='get_language_code'),
     # short alias for add-concept
     path('new/', views.add_concept, name='new'),
     # plain-text test endpoint for debugging

@@ -65,7 +65,27 @@ def home(request):
         'texts': texts,
         'current_lang': lang,
         'available_langs': available_langs,
+        'available_versions': ['v0.0', 'v1.0'],  # Admin can see version options
+        'current_version': profile.app_version if profile else 'v1.0',
     })
+
+def switch_version(request):
+    """Switch app version for current user."""
+    if not request.user.is_authenticated:
+        return redirect('core:home')
+    
+    version = request.GET.get('version', 'v1.0')
+    lang = request.GET.get('lang', 'en')
+    
+    # Update user's version preference
+    try:
+        profile = request.user.profile
+        profile.app_version = version
+        profile.save()
+    except UserProfile.DoesNotExist:
+        profile = UserProfile.objects.create(user=request.user, app_version=version)
+    
+    return redirect(f'/?lang={lang}')
 
 # ... (start_ascent, add_concept, add_trio, concept_detail, create_concept_probe, create_concept_plain remain unchanged) ...
 

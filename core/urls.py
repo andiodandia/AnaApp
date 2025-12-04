@@ -9,6 +9,7 @@ urlpatterns = [
     path('add-concept/', views.add_concept, name='add_concept'),
     path('add-trio/', views.add_trio, name='add_trio'),
     path('add-language/', views.add_language, name='add_language'),
+    path('switch-version/', views.switch_version, name='switch_version'),
     path('translate-language-name/', views.translate_language_name, name='translate_language_name'),
     path('get-language-code/', views.get_language_code_from_name, name='get_language_code'),
     # short alias for add-concept

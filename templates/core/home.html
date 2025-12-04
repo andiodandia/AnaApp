@@ -1,4 +1,4 @@
-<!-- prettier-ignore -->
+﻿<!-- prettier-ignore -->
 <!DOCTYPE html>
 <html lang="en">
 
@@ -161,6 +161,27 @@
             gap: 8px;
             flex-wrap: wrap;
         }
+        /* Version Selector (for admins) */
+        .version-selector {
+            position: absolute;
+            top: 60px;
+            right: 20px;
+        }
+
+        .version-selector select {
+            padding: 8px 12px;
+            background: #2a1a4a;
+            color: #bb86fc;
+            border: 1px solid #bb86fc;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .version-selector select:hover {
+            background: #3a2a5a;
+        }
+
     </style>
 </head>
 
@@ -174,6 +195,16 @@
                 {% endfor %}
             </select>
         </div>
+        <!-- Version Selector (Admin Only) -->
+        {% if user.is_staff %}
+        <div class="version-selector">
+            <select id="versionSelect" onchange="changeVersion()">
+                {% for version in available_versions %}
+                <option value="{{ version }}" {% if current_version == version %}selected{% endif %}>{{ version }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
 
         <h1>{{ texts.welcome_title }}</h1>
         <p>{{ texts.welcome_subtitle }}</p>
@@ -258,6 +289,12 @@
             url.searchParams.set('lang', lang);
             window.location.href = url.toString();
         }
+        function changeVersion() {
+            const version = document.getElementById('versionSelect').value;
+            const lang = document.getElementById('langSelect').value;
+            window.location.href = /switch-version/?version=c:\Users\pc\Projects\AnaApp_BE_Django{version}&lang=c:\Users\pc\Projects\AnaApp_BE_Django{lang};
+        }
+
     </script>
 </body>
 

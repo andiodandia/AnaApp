@@ -47,6 +47,7 @@ data = [
     ('add_language_title', 'Add a Language', 'Añadir un Idioma', 'Adicionar um Idioma'),
     ('language_name_label', 'Name', 'Nombre', 'Nome'),
     ('translate_button', 'Translate', 'Traducir', 'Traduzir'),
+    ('translated_button', 'Translated', 'Traducido', 'Traduzido'),
     ('language_column', 'Language', 'Idioma', 'Idioma'),
     ('translation_column', 'Translation', 'Traducción', 'Tradução'),
     ('ok_button', 'OK', 'OK', 'OK'),

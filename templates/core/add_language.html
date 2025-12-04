@@ -180,10 +180,22 @@
             const promises = langCodes.map(langCode => translateOneLang(langName, langCode));
             await Promise.all(promises);
             
-            translateBtn.textContent = 'Translated';
+            translateBtn.textContent = "{{ texts.translated_button }}";
             translateBtn.style.background = '#6c5aff';
             document.getElementById('submitBtn').disabled = false;
         }
+        
+        // Reset button when language name changes
+        document.getElementById('languageNameInput').addEventListener('input', function() {
+            const translateBtn = document.getElementById('translateBtn');
+            if (translateBtn.textContent === "{{ texts.translated_button }}" || translateBtn.textContent === 'Translating') {
+                translateBtn.textContent = "{{ texts.translate_button }}";
+                translateBtn.style.background = '#03dac6';
+                translateBtn.disabled = false;
+                document.getElementById('submitBtn').disabled = true;
+            }
+        });
+        
         
         async function translateOneLang(langName, targetLang) {
             try {

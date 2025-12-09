@@ -25,7 +25,18 @@ SECRET_KEY = 'django-insecure-y@mx^v89xe)zc=pw0#0+08y1y6%f=g1xh(o)!9)acii%j%cc0%
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    '8000-inb4e62griaulledbo2kp-8f57ffe2.sandbox.novita.ai',
+    'localhost',
+    '127.0.0.1',
+    '0.0.0.0'
+]
+
+# CSRF trusted origins for your public URL
+CSRF_TRUSTED_ORIGINS = [
+    'https://8000-inb4e62griaulledbo2kp-8f57ffe2.sandbox.novita.ai',
+    'http://8000-inb4e62griaulledbo2kp-8f57ffe2.sandbox.novita.ai'
+]
 
 
 # Application definition

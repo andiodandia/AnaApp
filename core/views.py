@@ -7,14 +7,50 @@ import time, secrets
 from django.http import HttpResponse, JsonResponse
 
 
+def get_language(request):
+    """Get language from session or URL parameter, with session taking priority."""
+    # First check if language is explicitly set in URL (user changed it)
+    url_lang = request.GET.get('lang')
+    if url_lang and url_lang in ['en', 'es', 'pt']:
+        request.session['language'] = url_lang
+        return url_lang
+    
+    # Then check session for stored preference
+    session_lang = request.session.get('language')
+    if session_lang and session_lang in ['en', 'es', 'pt']:
+        return session_lang
+    
+    # Default to English
+    return 'en'
+
+
+def redirect_with_lang(view_name, *args, **kwargs):
+    """Helper to redirect while preserving language preference."""
+    from django.urls import reverse
+    from django.shortcuts import redirect
+    
+    # Get the current request from the call stack
+    import inspect
+    frame = inspect.currentframe().f_back
+    request = frame.f_locals.get('request')
+    
+    url = reverse(view_name, args=args, kwargs=kwargs)
+    if request:
+        lang = get_language(request)
+        if '?' not in url:
+            url += f'?lang={lang}'
+        else:
+            url += f'&lang={lang}'
+    
+    return redirect(url)
+
+
 def home(request):
     """Home page showing Trios first, then unlinked Concepts."""
     profile = None
     
-    # Get language from query parameter (default: 'en')
-    lang = request.GET.get('lang', 'en')
-    if lang not in ['en', 'es', 'pt']:
-        lang = 'en'
+    # Get language from session or URL (session takes priority)
+    lang = get_language(request)
     
     # Fetch all language texts and create a dictionary
     texts = {}
@@ -55,11 +91,11 @@ def start_ascent(request):
         profile = request.user.profile
         profile.ascent += 1
         profile.save()
-    return redirect('core:home')
+    return redirect_with_lang('core:home')
 
 
 def no_ascent(request):
-    return redirect('core:home')
+    return redirect_with_lang('core:home')
 
 
 def add_concept(request):
@@ -88,14 +124,12 @@ def add_concept(request):
                 concept.added_by = anon
             
             concept.save()
-            return redirect('core:concept_detail', concept_id=concept.id)
+            return redirect_with_lang('core:concept_detail', concept_id=concept.id)
     else:
         form = ConceptForm()
     
-    # Get language from query parameter (default: 'en')
-    lang = request.GET.get('lang', 'en')
-    if lang not in ['en', 'es', 'pt']:
-        lang = 'en'
+    # Get language from session or URL (session takes priority)
+    lang = get_language(request)
     
     # Fetch all language texts and create a dictionary
     texts = {}
@@ -143,7 +177,7 @@ def add_trio(request):
                 pass  # TODO: optionally surface warning in context
             
             trio.save()
-            return redirect('core:home')
+            return redirect_with_lang('core:home')
     else:
         form = TrioForm()
     
@@ -155,7 +189,7 @@ def concept_detail(request, concept_id):
     try:
         concept = Concept.objects.get(id=concept_id)
     except Concept.DoesNotExist:
-        return redirect('core:home')
+        return redirect_with_lang('core:home')
     
     # Resolve the concept to a concrete value if applicable
     resolved_value = None
@@ -164,10 +198,8 @@ def concept_detail(request, concept_id):
     elif concept.concept_type == Concept.TYPE_PERIOD:
         resolved_value = concept.resolve_period()
     
-    # Get language from query parameter (default: 'en')
-    lang = request.GET.get('lang', 'en')
-    if lang not in ['en', 'es', 'pt']:
-        lang = 'en'
+    # Get language from session or URL (session takes priority)
+    lang = get_language(request)
     
     # Fetch all language texts and create a dictionary
     texts = {}
